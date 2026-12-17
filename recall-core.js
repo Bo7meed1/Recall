@@ -20,6 +20,9 @@
       .replace(/ة/g, 'ه')
       .replace(/ؤ/g, 'و')
       .replace(/ئ/g, 'ي')
+      .replace(/چ/g, 'ج').replace(/گ/g, 'ك').replace(/پ/g, 'ب').replace(/ڤ/g, 'ف')
+      .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
       .replace(/[^\p{L}\p{N}\s]/gu, ' ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -192,9 +195,30 @@
    * options: { synonyms: string[][], stopWords: Set<string>, kindWords,
    *            collectionLabel, boostIds: string[], limit }
    */
+  // Iraqi-dialect question filler: words that frame a request but never
+  // describe the saved thing itself ("وين حطيت...", "دزلي الصورة اللي بيها").
+  var FILLER = new Set(('شنو شو شلون شوكت وين وينه وينها حطيت خليت دزلي دز طلعلي جيبلي وريني شوفني ' +
+    'اريد اريدك ابي عندي اكو ماكو مال مالتي مالي ماله مالها بيه بيها بي اللي الي هاي هذا هذي ذاك ' +
+    'كنت جان صار سويت حفظته حفظتها خزنته من في على عن لي اليه بخصوص كل شي شغله').split(' '));
+  var INTENTS = [
+    ['phone', /(رقم|موبايل|هاتف|تلفون|تليفون|جوال|phone|mobile|number)/],
+    ['image', /(صوره|صورة|سكرين|لقطه|لقطة|screenshot|photo|image|picture)/],
+    ['link', /(رابط|لينك|موقع|link|url|website)/],
+    ['code', /(رمز|كود|code|otp|pin)/],
+    ['video', /(فيديو|مقطع|video|clip)/],
+    ['audio', /(صوت|تسجيل|audio|voice|recording)/],
+    ['doc', /(ملف|مستند|pdf|file|document)/]
+  ];
+  function parseIntent(query) {
+    var q = normalizeText(query);
+    for (var i = 0; i < INTENTS.length; i++) if (INTENTS[i][1].test(q)) return INTENTS[i][0];
+    return '';
+  }
+
   function rankMemories(items, query, options) {
     options = options || {};
-    var stop = options.stopWords || new Set();
+    var stop = new Set(options.stopWords || []);
+    FILLER.forEach(function (w) { stop.add(stem(w)); });
     var normalizedQuery = normalizeText(query);
     var terms = new Map();
     tokenize(query).forEach(function (word) {
@@ -212,6 +236,7 @@
     });
 
     var boost = new Set(options.boostIds || []);
+    var intent = parseIntent(query);
     var weights = { title: 7, tags: 6, group: 4, desc: 3.5, body: 2.5, url: 2, kind: 1.5 };
     var phrase = normalizedQuery.length > 3 ? normalizedQuery : '';
 
@@ -233,6 +258,15 @@
         else if (fields.desc.indexOf(phrase) >= 0 || fields.body.indexOf(phrase) >= 0) score += 5;
       }
       if (boost.has(item.id)) score += 6;
+      // Type intent: "رقم علاوي" wants the item that actually holds a
+      // number, "الصورة اللي بيها راوتر" wants an image, etc.
+      if (intent && score > 0) {
+        var all = fields.title + ' ' + fields.desc + ' ' + fields.body;
+        if (intent === 'phone' && /(07[3-9]\d{8}|\+964\s?7\d{9})/.test(all.replace(/\s/g, ''))) score += 9;
+        else if (intent === 'code' && /(رمز|كود|code|otp)\D{0,12}\d{4,8}/.test(all)) score += 9;
+        else if (intent === 'link' && (item.kind === 'link' || item.url)) score += 6;
+        else if (item.kind === intent) score += 6;
+      }
       if (item.fav && score > 0) score += 0.4;
       return { item: item, score: score, matched: matched };
     }).filter(function (row) { return row.score > 0; });
@@ -503,6 +537,7 @@
     hashBlob: hashBlob,
     hashText: hashText,
     rankMemories: rankMemories,
+    parseIntent: parseIntent,
     selectRelevant: selectRelevant,
     relatedMemories: relatedMemories,
     sortMemories: sortMemories,

@@ -10,7 +10,7 @@
  */
 importScripts('recall-core.js');
 
-const VERSION = 'recall-v11';
+const VERSION = 'recall-v13';
 const FONT_CACHE = 'recall-fonts-v1';
 const SHELL = [
   './',
@@ -182,14 +182,17 @@ async function handleShare(request) {
     const match = (sharedUrl || text).match(/https?:\/\/[^\s]+/);
     if (match) link = core.safeHttpUrl(match[0]);
 
-    if (link) {
+    const files = form.getAll('media').filter((f) => f && f.name && f.size && f.size <= 104857600);
+    // Files carry the shared text/link as their caption instead of creating
+    // a second item; text/link alone still save as their own item.
+    if (!files.length && link) {
       const legacy = core.sha256Hex(new TextEncoder().encode('link' + core.normalizeText(link)));
       saved += await addItem(
         { kind: 'link', title: title || new URL(link).hostname, url: link, text: text.replace(link, '').trim().slice(0, 500) },
         core.hashText('link' + core.normalizeText(link)),
         legacy
       );
-    } else if (text) {
+    } else if (!files.length && text) {
       const legacy = core.sha256Hex(new TextEncoder().encode('text' + core.normalizeText(text)));
       saved += await addItem(
         { kind: 'text', title: title || text.slice(0, 40), text },
@@ -198,8 +201,7 @@ async function handleShare(request) {
       );
     }
 
-    for (const file of form.getAll('media')) {
-      if (!file || !file.name || !file.size || file.size > 104857600) continue;
+    for (const file of files) {
       const kind = file.type.startsWith('image/') ? 'image'
         : file.type.startsWith('video/') ? 'video'
         : file.type.startsWith('audio/') ? 'audio' : 'doc';
@@ -208,7 +210,11 @@ async function handleShare(request) {
       const hash = await core.hashBlob(file);
       saved += await addItem(
         {
-          kind, title: file.name, blob: file, fname: file.name, mime: file.type,
+          kind,
+          title: (title || text.replace(link, '').trim().slice(0, 40) ||
+            (kind === 'image' ? 'صورة مشاركة' : kind === 'video' ? 'فيديو مشاركة' : file.name)).slice(0, 80),
+          text: text.replace(link, '').trim().slice(0, 2000), url: link,
+          blob: file, fname: file.name, mime: file.type,
           thumb: kind === 'image' ? await makeThumb(file) : ''
         },
         hash,
