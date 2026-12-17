@@ -1,22 +1,223 @@
-const V='recall-v6',F='recall-fonts',SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==F).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);
-if(r.method==='POST'&&u.origin===location.origin&&u.pathname.endsWith('/share-target')){e.respondWith(share(r));return}
-if(r.method!=='GET')return;
-if(u.origin===location.origin){e.respondWith(caches.match(r,{ignoreSearch:true}).then(hit=>{const net=fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res}).catch(()=>hit||(r.mode==='navigate'?caches.match('index.html'):Response.error()));return hit||net}));return}
-if(/(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))e.respondWith(caches.open(F).then(async c=>{const hit=await c.match(r),net=fetch(r).then(res=>{c.put(r,res.clone());return res}).catch(()=>hit||Response.error());return hit||net}))});
-// Web Share Target: validate, save to IndexedDB immediately, redirect into the app (AI analysis runs inside the app)
-const norm=s=>(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\p{L}\p{N}\s]/gu,' ');
-const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('recall',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('items'))d.createObjectStore('items',{keyPath:'id'});if(!d.objectStoreNames.contains('cols'))d.createObjectStore('cols',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-async function add(o,buf,suf=''){const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(b=>b.toString(16).padStart(2,'0')).join('')+suf,d=await idb();
-return new Promise(res=>{const t=d.transaction('items','readwrite'),s=t.objectStore('items');let dup=false;
-s.openCursor().onsuccess=e=>{const c=e.target.result;if(c){if(c.value.hash===h)dup=true;c.continue()}else if(!dup)s.put({desc:'',tags:[],col:'',fav:0,status:'new',created:Date.now(),id:crypto.randomUUID(),hash:h,text:'',url:'',...o})};
-t.oncomplete=()=>res(dup?0:1);t.onerror=t.onabort=()=>res(0)})}
-async function thumb(f){try{const b=await createImageBitmap(f),s=Math.min(1,480/Math.max(b.width,b.height)),c=new OffscreenCanvas(Math.round(b.width*s),Math.round(b.height*s));c.getContext('2d').drawImage(b,0,0,c.width,c.height);const u=new Uint8Array(await(await c.convertToBlob({type:'image/jpeg',quality:.7})).arrayBuffer());let x='';for(const v of u)x+=String.fromCharCode(v);return'data:image/jpeg;base64,'+btoa(x)}catch(e){return''}}
-async function share(req){let n=0;try{const f=await req.formData(),title=String(f.get('title')||'').slice(0,200),text=String(f.get('text')||'').slice(0,20000).trim(),url=String(f.get('url')||'').trim(),enc=s=>new TextEncoder().encode(s);
-let link=null;const m=(url||text).match(/https?:\/\/[^\s]+/);try{if(m){const x=new URL(m[0]);if(/^https?:$/.test(x.protocol))link=x.href}}catch(e){}
-if(link)n+=await add({kind:'link',title:title||new URL(link).hostname,url:link,text:text.replace(link,'').trim().slice(0,500)},enc('link'+norm(link)));
-else if(text)n+=await add({kind:'text',title:title||text.slice(0,40),text},enc('text'+norm(text)));
-for(const file of f.getAll('media')){if(!file||!file.name||!file.size||file.size>104857600)continue;const k=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'audio':'doc';n+=await add({kind:k,title:file.name,blob:file,fname:file.name,mime:file.type,thumb:k==='image'?await thumb(file):''},await file.slice(0,4194304).arrayBuffer(),'-'+file.size)}}catch(e){}
-return Response.redirect(new URL('./?shared='+n,self.registration.scope).href,303)}
+/*
+ * RECALL service worker.
+ * - App shell is precached for reliable offline use.
+ * - Navigations are network-first so a new deploy is never masked by a
+ *   stale page; static assets are stale-while-revalidate.
+ * - Updates wait for the user's tap (SKIP_WAITING message) instead of
+ *   swapping the interface mid-session. Local IndexedDB data is never
+ *   touched by cache updates.
+ * - Web Share Target saves straight into the same IndexedDB the app uses.
+ */
+importScripts('recall-core.js');
+
+const VERSION = 'recall-v7';
+const FONT_CACHE = 'recall-fonts-v1';
+const SHELL = [
+  './',
+  'index.html',
+  'app.css',
+  'recall-core.js',
+  'app.js',
+  'manifest.webmanifest',
+  'icon-192.png',
+  'icon-512.png',
+  'icon-maskable-512.png',
+  'apple-touch-icon.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)));
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((key) => key !== VERSION && key !== FONT_CACHE)
+          .map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+async function trimCache(name, maxEntries) {
+  const cache = await caches.open(name);
+  const keys = await cache.keys();
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - maxEntries)).map((k) => cache.delete(k)));
+}
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+
+  if (request.method === 'POST' && url.origin === self.location.origin &&
+      url.pathname.endsWith('/share-target')) {
+    event.respondWith(handleShare(request));
+    return;
+  }
+  if (request.method !== 'GET') return;
+
+  if (url.origin === self.location.origin) {
+    if (request.mode === 'navigate') {
+      event.respondWith(
+        fetch(request)
+          .then((response) => {
+            const copy = response.clone();
+            caches.open(VERSION).then((cache) => cache.put('index.html', copy));
+            return response;
+          })
+          .catch(() => caches.match('index.html', { ignoreSearch: true }))
+      );
+      return;
+    }
+    event.respondWith(
+      caches.match(request, { ignoreSearch: true }).then((hit) => {
+        const network = fetch(request).then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(VERSION).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        }).catch(() => hit || Response.error());
+        return hit || network;
+      })
+    );
+    return;
+  }
+
+  if (/(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
+    event.respondWith(
+      caches.open(FONT_CACHE).then(async (cache) => {
+        const hit = await cache.match(request);
+        const network = fetch(request).then((response) => {
+          if (response.ok || response.type === 'opaque') {
+            cache.put(request, response.clone()).then(() => trimCache(FONT_CACHE, 24));
+          }
+          return response;
+        }).catch(() => hit || Response.error());
+        return hit || network;
+      })
+    );
+  }
+});
+
+/* ---------------- Web Share Target ---------------- */
+
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('recall', 2);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      const items = db.objectStoreNames.contains('items')
+        ? request.transaction.objectStore('items')
+        : db.createObjectStore('items', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('cols')) db.createObjectStore('cols', { keyPath: 'id' });
+      for (const index of ['kind', 'created', 'hash', 'fav']) {
+        if (!items.indexNames.contains(index)) items.createIndex(index, index);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function addItem(fields, hash, legacyHash) {
+  const db = await openDb();
+  return new Promise((resolve) => {
+    const tx = db.transaction('items', 'readwrite');
+    const store = tx.objectStore('items');
+    let duplicate = false;
+    const cursorRequest = store.openCursor();
+    cursorRequest.onsuccess = (event) => {
+      const cursor = event.target.result;
+      if (cursor) {
+        if (cursor.value.hash === hash || cursor.value.hash === legacyHash ||
+            cursor.value.legacyHash === legacyHash) duplicate = true;
+        cursor.continue();
+      } else if (!duplicate) {
+        store.put({
+          desc: '', tags: [], col: '', category: '', fav: 0, status: 'new',
+          created: Date.now(), id: crypto.randomUUID(), hash, legacyHash,
+          text: '', url: '', related: [], relatedRejected: [], ...fields
+        });
+      }
+    };
+    tx.oncomplete = () => resolve(duplicate ? 0 : 1);
+    tx.onerror = tx.onabort = () => resolve(0);
+  });
+}
+
+async function makeThumb(file) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
+    const canvas = new OffscreenCanvas(
+      Math.max(1, Math.round(bitmap.width * scale)),
+      Math.max(1, Math.round(bitmap.height * scale))
+    );
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.7 })).arrayBuffer());
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return 'data:image/jpeg;base64,' + btoa(binary);
+  } catch (e) {
+    return '';
+  }
+}
+
+async function handleShare(request) {
+  let saved = 0;
+  try {
+    const form = await request.formData();
+    const title = String(form.get('title') || '').slice(0, 200);
+    const text = String(form.get('text') || '').slice(0, 20000).trim();
+    const sharedUrl = String(form.get('url') || '').trim();
+    const core = self.RecallCore;
+
+    let link = '';
+    const match = (sharedUrl || text).match(/https?:\/\/[^\s]+/);
+    if (match) link = core.safeHttpUrl(match[0]);
+
+    if (link) {
+      const legacy = core.sha256Hex(new TextEncoder().encode('link' + core.normalizeText(link)));
+      saved += await addItem(
+        { kind: 'link', title: title || new URL(link).hostname, url: link, text: text.replace(link, '').trim().slice(0, 500) },
+        core.hashText('link' + core.normalizeText(link)),
+        legacy
+      );
+    } else if (text) {
+      const legacy = core.sha256Hex(new TextEncoder().encode('text' + core.normalizeText(text)));
+      saved += await addItem(
+        { kind: 'text', title: title || text.slice(0, 40), text },
+        core.hashText('text' + core.normalizeText(text)),
+        legacy
+      );
+    }
+
+    for (const file of form.getAll('media')) {
+      if (!file || !file.name || !file.size || file.size > 104857600) continue;
+      const kind = file.type.startsWith('image/') ? 'image'
+        : file.type.startsWith('video/') ? 'video'
+        : file.type.startsWith('audio/') ? 'audio' : 'doc';
+      const legacyBytes = new Uint8Array(await file.slice(0, 4194304).arrayBuffer());
+      const legacy = core.sha256Hex(legacyBytes) + '-' + file.size;
+      const hash = await core.hashBlob(file);
+      saved += await addItem(
+        {
+          kind, title: file.name, blob: file, fname: file.name, mime: file.type,
+          thumb: kind === 'image' ? await makeThumb(file) : ''
+        },
+        hash,
+        legacy
+      );
+    }
+  } catch (e) {
+    // A failed share still returns the user to the app; nothing is half-saved
+    // because each item is written in its own transaction.
+  }
+  return Response.redirect(new URL('./?shared=' + saved, self.registration.scope).href, 303);
+}
