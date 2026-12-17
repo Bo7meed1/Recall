@@ -10,13 +10,14 @@
 <link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>RECALL</title>
 <meta name="description" content="RECALL — Save anything. Find everything. Remember effortlessly. A private, offline-first personal memory app.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body data-screen="home" data-amb="idle">
+<div id="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
 <div id="app">
 <div class="top"><button class="navb" id="tl" data-a="lib"></button><button class="navb" id="ts" data-a="set"></button></div>
-<div id="stage" class="i"><div id="orbw"><div class="orb" id="orb" role="button" aria-label="voice"><i class="core"></i><i class="ring"></i><i class="ring"></i></div></div><div id="body"></div></div>
+<div id="stage" class="i"><div id="orbw"><div class="orb" id="orb" role="button" aria-label="voice"><i class="core"></i><i class="ring"></i><i class="ring"></i></div></div><div id="body"><div class="skel"></div><div class="skel"></div></div></div>
 <div class="bar"><button class="ib" id="ab" data-a="add"></button><label class="sr" for="q">Search memories</label><input id="q" type="search" autocomplete="off" enterkeyhint="search"><button class="ib pri" id="mb" data-a="main"></button></div>
 </div>
 <div id="upd" role="status"></div><div id="sheet"></div><div id="asw"></div><div id="toast" role="status" aria-live="polite"></div><noscript><p style="padding:24px;text-align:center">RECALL needs JavaScript to open your local library.</p></noscript>
