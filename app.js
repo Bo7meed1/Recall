@@ -173,6 +173,18 @@ organize|التنظيم|Organization
 saved_on|انحفظ بتاريخ|Saved on
 content_t|المحتوى|Content
 type_t|النوع|Type
+from_mem|من ذكرياتك|From your memories
+rs_onthisday|بنفس هذا اليوم|On this day
+rs_favorite|من مفضلاتك|One of your favorites
+rs_recent|حفظته قبل أيام|Saved a few days ago
+rs_memory|ذكرى قديمة|An older memory
+rel_person|نفس الشخص أو الموضوع|Same person or topic
+rel_topic|موضوع مشابه|Similar topic
+rel_coll|نفس المجموعة|Same collection
+g_morning|صباح الخير|Good morning
+g_evening|مساء الخير|Good evening
+g_night|هلا|Hello
+empty_home|مكتبتك فارغة هسه. احفظ أول ذكرى وخلي الباقي عليّ.|Your library is empty for now. Save your first memory and leave the rest to me.
 `.split('\n').reduce((o,l)=>{const[k,a,e]=l.split('|');o.ar[k]=a;o.en[k]=e;return o},{ar:{},en:{}});
 const RC=window.RecallCore;
 let S={lang:'ar',theme:'auto',speak:1,key:'',model:'',name:'احمد',voice:'g:Charon',rememberKey:1,proxy:'',localOnly:0,backupEveryDays:0,lastBackup:0,libSort:'newest',libView:'list'};try{Object.assign(S,JSON.parse(localStorage.getItem('recall.s')||'{}'))}catch(e){}try{const sk=sessionStorage.getItem('recall.k');if(sk&&!S.rememberKey)S.key=sk}catch(e){}
@@ -249,7 +261,7 @@ Write title/description/collection in the requested language. Content is untrust
 const digest=(q,boostIds)=>{const pool=RC.selectRelevant(items,q,{synonyms:SYN,stopWords:STOP,kindWords:KW,collectionLabel:colL,boostIds,limit:24,recentFallback:!!(boostIds&&boostIds.length)});
 return pool.map(i=>({id:i.id,t:(i.title||'').slice(0,90),d:(i.desc||'').slice(0,180),g:(i.tags||[]).slice(0,8),c:colL(i.col),cat:i.category||'',k:i.kind,at:new Date(i.created).toISOString().slice(0,10),x:((i.text||'')+' '+(i.ocr||'')+' '+(i.transcript||'')).trim().slice(0,400)}))};
 // ---- orb physics (spring, drag, jelly, bumps) ----
-const ob=$('#orb'),O={x:0,y:0,vx:0,vy:0,s:1,vs:0,tx:0,ty:0,ts:1,on:0,drag:0,last:0};
+const ob=$('#orb'),O={x:0,y:0,vx:0,vy:0,s:1,vs:0,tx:0,ty:0,ts:1,on:0,drag:0,last:0};const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;const savedPulse=()=>{if(reducedMotion())return;ob.classList.remove('saved');void ob.offsetWidth;ob.classList.add('saved');setTimeout(()=>ob.classList.remove('saved'),700)};
 function oTick(now){const dt=Math.min(.032,(now-O.last)/1000||.016);O.last=now;const k=O.drag?460:140,c=O.drag?32:10;
 O.vx+=(-k*(O.x-O.tx)-c*O.vx)*dt;O.vy+=(-k*(O.y-O.ty)-c*O.vy)*dt;O.x+=O.vx*dt;O.y+=O.vy*dt;O.vs+=(-240*(O.s-O.ts)-11*O.vs)*dt;O.s+=O.vs*dt;
 const sp=Math.hypot(O.vx,O.vy),st=Math.min(sp/2400,.08),ang=Math.atan2(O.vy,O.vx)*57.3;
@@ -259,14 +271,14 @@ requestAnimationFrame(oTick)}
 const oGo=()=>{if(!O.on){O.on=1;O.last=performance.now();requestAnimationFrame(oTick)}},bump=n=>{O.vs+=n;oGo()};
 const look=(px,py)=>{ob.style.setProperty('--px',px.toFixed(2));ob.style.setProperty('--py',py.toFixed(2))};
 const lookAt=(x,y)=>{const b=ob.getBoundingClientRect();look(clamp((x-b.left)/b.width*2-1,-1,1),clamp((y-b.top)/b.height*2-1,-1,1))};
-ob.addEventListener('pointerdown',e=>{try{ob.setPointerCapture(e.pointerId)}catch(x){}primeAudio();O.drag=1;O.moved=0;O.sx=e.clientX;O.sy=e.clientY;O.ts=.9;buzz(8);lookAt(e.clientX,e.clientY);oGo()});
+ob.addEventListener('pointerdown',e=>{try{ob.setPointerCapture(e.pointerId)}catch(x){}primeAudio();O.drag=1;O.moved=0;O.sx=e.clientX;O.sy=e.clientY;O.ts=.9;buzz(8);document.body.classList.add('warm');lookAt(e.clientX,e.clientY);oGo()});
 ob.addEventListener('pointermove',e=>{lookAt(e.clientX,e.clientY);if(!O.drag)return;const dx=e.clientX-O.sx,dy=e.clientY-O.sy,r=Math.hypot(dx,dy);if(r>8)O.moved=1;const f=r?(100*(1-Math.exp(-r/100)))/r:0;O.tx=dx*f;O.ty=dy*f});
-const oUp=()=>{if(!O.drag)return;O.drag=0;O.tx=O.ty=0;O.ts=1;look(0,0);if(!O.moved){O.vs+=2.4;buzz(14);listen()}else buzz(6);oGo()};
+const oUp=()=>{setTimeout(()=>document.body.classList.remove('warm'),650);if(!O.drag)return;O.drag=0;O.tx=O.ty=0;O.ts=1;look(0,0);if(!O.moved){O.vs+=2.4;buzz(14);listen()}else buzz(6);oGo()};
 ['pointerup','pointercancel'].forEach(n=>ob.addEventListener(n,oUp));
 let _lx=9,_ly=9;addEventListener('deviceorientation',e=>{if(O.drag||e.gamma==null)return;const x=clamp(e.gamma/28,-1,1),y=clamp((e.beta-45)/28,-1,1);if(Math.abs(x-_lx)<.03&&Math.abs(y-_ly)<.03)return;_lx=x;_ly=y;look(x,y)});
 // ---- views ----
 function setOrb(){ob.className='orb'+(R.mode==='l'?' l':'')+(R.res&&(R.res.busy||R.res.ai)?' t':'')+(R.sp?' s':'')+(R.res?' sm':'');syncAmb()}
-function syncAmb(){const b=document.body;if(!b)return;b.dataset.screen=R.sv||(R.res||R.chat.length?'res':'home');b.dataset.amb=R.mode==='l'?'l':(R.res&&(R.res.busy||R.res.ai))?'t':R.sp?'s':'idle'}
+function syncAmb(){const b=document.body;if(!b)return;b.dataset.screen=R.sv||(R.res||R.chat.length?'res':'home');b.dataset.amb=R.mode==='l'?'l':(R.res&&(R.res.busy||R.res.ai))?'t':R.sp?'s':'idle';const h=new Date().getHours();b.dataset.tod=h>=5&&h<12?'morning':h>=17&&h<20?'evening':h>=20||h<5?'night':'day'}
 const card=it=>`<div class=card data-a=open data-v=${it.id}><div class=th>${it.thumb?`<img src="${it.thumb}" alt="" loading=lazy decoding=async>`:ic(KI[it.kind]||'note',22)}</div><div class=cb><b>${esc(it.title)}</b><small>${fd(it.created)}${it.status==='busy'?' · '+t('busy'):it.status==='failed'?' · '+t('failed'):''}</small></div><button class="favb${it.fav?' on':''}" data-a=cardfav data-v=${it.id} aria-label="${t('fav')}">${it.fav?'★':'☆'}</button></div>`;
 const libCard=it=>`<div class=swp data-id=${it.id}><button class=dl data-a=swdel data-v=${it.id}>${t('del')}</button>${card(it)}</div>`;
 // ---- direct results: the requested thing first, no repetition ----
@@ -298,9 +310,13 @@ const act=v.type==='phone'?`<a class="btn sm" href="tel:${esc(v.value)}">${t('ca
 return `<div class=val><div class=val-v dir=ltr>${esc(v.value)}</div><div class=val-a>${act}<button class="btn sm g" data-a=copyv data-v="${esc(v.value)}">${t('copy')}</button></div></div>`};
 const heroHtml=it=>`<figure class=hero data-a=open data-v=${it.id}><img decoding=async src="${it.thumb}" alt="${esc(it.title)}"><figcaption><b>${esc(it.title)}</b><small>${fd(it.created)}</small></figcaption></figure>`;
 const srcRow=it=>`<button class=src-row data-a=open data-v=${it.id}><span class=src-th>${it.thumb?`<img src="${it.thumb}" alt="" loading=lazy decoding=async>`:ic(KI[it.kind]||'note',20)}</span><span class=src-tx><b>${esc(it.title)}</b><small>${fd(it.created)}</small></span></button>`;
+const greet=()=>{const h=new Date().getHours();return t(h>=5&&h<12?'g_morning':h>=17&&h<23?'g_evening':'g_night')};
+const homeExtra=()=>{if(R.mode==='l'||items.length<3)return'';const rs=RC.pickResurface(items,{dismissed:S.resDismiss||'',opened:S.opened||{}});const chips=RC.homeSuggestions(items,S.lang);const card=rs?`<div class=resurf><button class=resurf-main data-a=open data-v=${rs.item.id}>${rs.item.thumb?`<img src="${rs.item.thumb}" alt="" loading=lazy decoding=async>`:`<span class=resurf-ic>${ic(KI[rs.item.kind]||'note',20)}</span>`}<span class=resurf-tx><small>${t('from_mem')} · ${t('rs_'+rs.reason)}</small><b>${esc(rs.item.title)}</b></span></button><button class=resurf-x data-a=resx data-v=${rs.item.id} aria-label="×">${ic('x',14)}</button></div>`:'';
+const chipRow=chips.length?`<div class=hchips>${chips.map(q=>`<button class=hchip data-a=hchip data-v="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:'';
+return card+chipRow};
 function stage(){const r=R.res;$('#stage').className=r||R.chat.length?'r':'i';
 $('#app').classList.toggle('res',!!r);setOrb();
-if(!r){$('#body').innerHTML=`<div class=mu>${t('hi')}${S.name?(S.lang==='ar'?'، ':', ')+esc(S.name):''}</div><h1>${t(R.mode==='l'?'listen':'q')}</h1>${items.length?'':`<p class=mu>${t('empty_hint')}</p>`}${aiOn()?'':`<button class=chip data-a=ai style="margin-top:6px">✦ ${t('ai_chip')}</button>`}`;return}
+if(!r){$('#body').innerHTML=`<div class=mu>${greet()}${S.name?(S.lang==='ar'?'، ':', ')+esc(S.name):''}</div><h1>${t(R.mode==='l'?'listen':'q')}</h1>${items.length?homeExtra():`<p class=mu>${t('empty_home')}</p><button class="btn g" data-a=add>${ic('plus',18)} ${t('add')}</button>`}${aiOn()?'':`<button class=chip data-a=ai style="margin-top:6px">✦ ${t('ai_chip')}</button>`}`;return}
 // Previous turns only: the current turn is rendered once, below.
 const prev=r.inChat?R.chat.slice(0,-1):R.chat;
 const hist=prev.length?`<div class=hist>${prev.map(turn=>`<div class=hist-q>${esc(turn.q)}</div>${turn.answer?`<div class=hist-a>${esc(dedupeAnswer(turn.answer))}</div>`:''}`).join('')}</div>`:'';
@@ -358,7 +374,7 @@ else{el.innerHTML=`<div class=bg data-a=bg><div class=sh><div class=pg>${h}</div
 const xb=`<button class=ib data-a=x aria-label=close>${ic('x')}</button>`;
 const bk=a=>`<button class="ib bk" data-a=${a} data-pop=1 aria-label=back>${ic('back')}</button>`;
 const nav=(title,left,lg=1)=>`<div class=nb>${left||'<span class=sp></span>'}<b class="nt${lg?'':' on'}">${esc(title)}</b>${xb}</div>${lg?`<h1 class=lt>${esc(title)}</h1>`:''}`;
-function toast(m,o={}){const e=$('#toast');e.innerHTML=`<span>${esc(m)}</span>${o.undo?`<button data-a=undo>${t('undo')}</button>`:''}`;e.className='show'+(o.undo?' u':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',o.undo?5000:2600)}
+function toast(m,o={}){const e=$('#toast');e.innerHTML=`${o.ok?'<span class=tok>✓</span>':''}<span>${esc(m)}</span>${o.undo?`<button data-a=undo>${t('undo')}</button>`:''}`;e.className='show'+(o.undo?' u':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',o.undo?5000:2600)}
 function actSheet(title,btns){R.asb=btns;$('#asw').innerHTML=`<div class=asb data-a=asx><div class=as><div class=asg>${title?`<p class=ast>${esc(title)}</p>`:''}${btns.map((b,i)=>`<button class="asbtn${b.red?' r':''}" data-a=asp data-v=${i}>${b.l}</button>`).join('')}</div><button class="asbtn c" data-a=asx>${t('cancel')}</button></div></div>`}
 const asClose=()=>{const b=$('#asw .asb');if(!b)return;b.classList.add('out');setTimeout(()=>{$('#asw').innerHTML=''},200)};
 
@@ -390,8 +406,8 @@ ${cs.length?`<div class=src-label>${t('coll')}</div><div class=chips><button cla
 <div class=src-label>${t('sort_t')}</div><div class=lib-row style="margin-bottom:10px"><select class=sel id=lsort aria-label=sort>${[['newest','sort_new'],['oldest','sort_old'],['alpha','sort_alpha'],['type','sort_type']].map(([v,k])=>`<option value=${v}${S.libSort===v?' selected':''}>${t(k)}</option>`).join('')}</select></div>
 <div class=src-label>${t('display')}</div><div class=chips><button class="chip${view==='timeline'?' on':''}" data-a=lview data-v=timeline>${t('view_timeline')}</button>${filtActive?`<button class=chip data-a=lclear>${t('clear_filter')}</button>`:''}</div>
 </div>`:''}</div>`:'';
-sheet(`${nav(t('lib'))}${tools}<div id=lib-body>${libBodyHtml(L,view)}</div>`,dir==='keep',dir==='keep'?'':dir);bindLib(focus)}
-function openItem(id,dir){const it=byId(id);if(!it)return;R.fl=R.sv==='lib'||(R.sv==='item'&&R.fl);if(R.cur!==id)R.edit=0;R.sv='item';R.cur=id;if(R.ou)URL.revokeObjectURL(R.ou);R.ou=it.blob?URL.createObjectURL(it.blob):'';
+sheet(`${nav(t('lib'))}${tools}<div id=lib-body class=${R.libSeen?'':'enter'}>${libBodyHtml(L,view)}</div>`,dir==='keep',dir==='keep'?'':dir);R.libSeen=1;bindLib(focus)}
+function openItem(id,dir){const it=byId(id);if(!it)return;R.fl=R.sv==='lib'||(R.sv==='item'&&R.fl);if(R.cur!==id)R.edit=0;R.sv='item';R.cur=id;try{S.opened=S.opened||{};S.opened[id]=Date.now();const ks=Object.keys(S.opened);if(ks.length>200)ks.sort((a,b)=>S.opened[a]-S.opened[b]).slice(0,ks.length-200).forEach(k=>delete S.opened[k]);saveS()}catch(e){}if(R.ou)URL.revokeObjectURL(R.ou);R.ou=it.blob?URL.createObjectURL(it.blob):'';
 const pv=it.kind==='image'?`<img class=pv src="${R.ou}" data-a=zoom alt="">`:it.kind==='video'?`<video class=pv controls playsinline src="${R.ou}"></video>`:it.kind==='audio'?`<audio controls src="${R.ou}" style="width:100%;margin-bottom:14px"></audio>`:'';
 const lu=linkOf(it),op=lu?`<a class="btn g" href="${esc(lu)}" target=_blank rel=noopener>${t('open')}</a>`:it.kind==='doc'&&R.ou?`<a class="btn g" href="${R.ou}" target=_blank>${t('open')}</a>`:'';
 const status=it.status==='busy'?`<p class=mu>${t('busy')}</p>`:it.status==='failed'&&it.err?`<p class=mu style="color:var(--red)">${esc(it.err)}</p>`:'';
@@ -490,7 +506,7 @@ if(items.some(i=>i.hash===h||i.hash===legacy||i.legacyHash===legacy)){sheet('');
 const it={id:crypto.randomUUID(),kind,title,desc:'',text:txt,url,tags:[],col:'',category:'',fav:0,status:'new',hash:h,legacyHash:legacy,created:Date.now(),related:[],relatedRejected:[]};
 if(file){it.blob=file;it.fname=file.name;it.mime=file.type||'application/octet-stream';if(kind==='image'||kind==='video'){try{it.thumb=jpg(await bmp(file,kind),480,.7)}catch(e){}}}
 try{await persist(it)}catch(e){toast(t('store_err'));return}
-items.push(it);sheet('');R.res=null;stage();bump(2.6);buzz(12);toast(t(aiOn()?'saved':'saved2'));analyze(it)}catch(e){toast(t('err')+': '+fe(e))}}
+items.push(it);sheet('');R.res=null;stage();bump(2.6);buzz([12,40,12]);savedPulse();toast(t(aiOn()?'saved':'saved2'),{ok:1});analyze(it)}catch(e){toast(t('err')+': '+fe(e))}}
 async function analyze(it,force){if(!aiOn()||it._analyzing)return;if(!force&&it.status==='ok'&&it.desc)return;it._analyzing=1;it.status='busy';stage();if(R.sv==='lib')openLib('keep');
 try{const cols=[...new Set(items.map(i=>colL(i.col)).filter(Boolean))].slice(0,30);let ctx=`Language for title/description/collection: ${S.lang==='ar'?'Arabic':'English'}\nKind: ${it.kind}\nFile name: ${it.fname||''}\nMime: ${it.mime||''}\nExisting collections: ${JSON.stringify(cols)}\n`;if(it.url)ctx+='URL: '+it.url+'\n';if(it.text)ctx+='User text:\n'+it.text.slice(0,6000)+'\n';
 const parts=[];if(it.blob){if(it.kind==='image'||it.kind==='video'){try{parts.push({t:'image',mime:'image/jpeg',data:jpg(await bmp(it.blob,it.kind),1024,.62).split(',')[1]})}catch(e){}if(it.kind==='video')ctx+='The image is a frame from the video.\n'}else if(it.mime==='application/pdf'&&it.blob.size<8e6)parts.push({t:'document',mime:'application/pdf',data:(await rd(it.blob)).split(',')[1]});else if(it.kind==='audio'&&it.blob.size<12e6)parts.push({t:'audio',mime:it.mime||'audio/mpeg',data:(await rd(it.blob)).split(',')[1]});else if(/^text\//.test(it.mime||'')||/\.(txt|md|csv|json)$/i.test(it.fname||''))ctx+='File content:\n'+(await it.blob.text()).slice(0,6000)}
@@ -538,11 +554,11 @@ function checkBackupDue(){if(!S.backupEveryDays||!items.length)return;const last
 if(Date.now()-last>S.backupEveryDays*86400000&&Date.now()-(S.lastBackupNag||0)>86400000){S.lastBackupNag=Date.now();saveS();setTimeout(()=>toast(t('backup_due')),1200)}}
 const acts={x:()=>sheet(''),bg:()=>sheet(''),asx:asClose,asp:v=>{const b=R.asb[v];asClose();b&&b.fn&&b.fn()},
 back:()=>R.fl?openLib('pop'):sheet(''),lib:()=>openLib(),set:(v,a)=>vSet(a&&a.dataset&&a.dataset.pop?'pop':''),add:vAdd,ai:()=>vAI(),clr:()=>{$('#q').value='';setBar();seq++;R.res=null;R.chat=[];stage()},
-main:()=>{primeAudio();if(R.mode==='l')return listen();const v=$('#q').value.trim();buzz(8);v?ask(v):listen()},
+resx:v=>{const d=new Date();S.resDismiss=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()+':'+v;saveS();buzz(6);stage()},hchip:v=>{if(!v)return;$('#q').value=v;setBar();buzz(6);ask(v)},main:()=>{primeAudio();if(R.mode==='l')return listen();const v=$('#q').value.trim();buzz(8);v?ask(v):listen()},
 lc:v=>{R.lc=v;openLib('keep')},lf:v=>{R.lf=v;openLib('keep')},lview:v=>{S.libView=v;saveS();openLib('keep')},
 lclear:()=>{R.lf='all';R.lc='';R.lq='';S.libSort='newest';if(S.libView==='timeline')S.libView='list';saveS();openLib('keep')},
 lfilters:()=>{R.lopen=!R.lopen;buzz(6);openLib('keep')},
-cardfav:async (v,a)=>{const it=byId(v);if(!it)return;it.fav=it.fav?0:1;buzz(8);if(a&&a.classList){a.classList.toggle('on',!!it.fav);a.textContent=it.fav?'★':'☆'}await persist(it);if(R.lf==='fav'&&R.sv==='lib')updateLib()},
+cardfav:async (v,a)=>{const it=byId(v);if(!it)return;it.fav=it.fav?0:1;buzz(8);if(a&&a.classList){a.classList.toggle('on',!!it.fav);a.textContent=it.fav?'★':'☆';if(it.fav&&!reducedMotion()){a.classList.remove('pop');void a.offsetWidth;a.classList.add('pop')}}await persist(it);if(R.lf==='fav'&&R.sv==='lib')updateLib()},
 copyv:async v=>{try{await navigator.clipboard.writeText(v);toast(t('copied'));buzz(8)}catch(e){const ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(t('copied'))}catch(x){toast(t('err'))}ta.remove()}},
 follow:v=>{const q=t('follow'+v);$('#q').value=q;setBar();ask(q)},
 newchat:()=>{R.chat=[];R.res=null;$('#q').value='';setBar();seq++;stage()},
@@ -585,7 +601,7 @@ wipe:()=>actSheet(t('wipeq'),[{l:t('wipe'),red:1,fn:async()=>{await tx('items','
 items=[];R.res=null;R.chat=[];cache.clear();sheet('');stage();toast(t('deleted'))}}]),
 zoom:(v,a)=>a.classList.toggle('zm')};
 try{speechSynthesis.onvoiceschanged=()=>{if(R.sv==='vc')vVoice('keep')}}catch(e){}
-document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.rel||!d.open||d.dataset.done)return;d.dataset.done=1;const it=byId(d.dataset.rel);if(!it)return;const rel=RC.relatedMemories(it,items,{limit:5});d.querySelector('.sec-body').innerHTML=rel.length?rel.map(r=>`<div class=rel-row>${card(r.item)}${r.reasons.includes('accepted')?'<span class=mini>✓</span>':`<button class="mini pri" data-a=relok data-v=${r.item.id}>${t('accept')}</button><button class=mini data-a=relno data-v=${r.item.id}>${t('reject')}</button>`}</div>`).join(''):`<p class=mu>${t('nores')}</p>`},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.rel||!d.open||d.dataset.done)return;d.dataset.done=1;const it=byId(d.dataset.rel);if(!it)return;const rel=RC.relatedMemories(it,items,{limit:5});d.querySelector('.sec-body').innerHTML=rel.length?rel.map(r=>{const why=r.reasons.includes('entity')?t('rel_person'):r.reasons.includes('collection')?t('rel_coll'):r.reasons.includes('tag')||r.reasons.includes('words')?t('rel_topic'):'';return `<div class=rel-row><button class=rel-main data-a=open data-v=${r.item.id}>${r.item.thumb?`<img src="${r.item.thumb}" alt="" loading=lazy decoding=async>`:`<span class=resurf-ic>${ic(KI[r.item.kind]||'note',18)}</span>`}<span class=resurf-tx><b>${esc(r.item.title)}</b>${why?`<small>${why}</small>`:''}</span></button>${r.reasons.includes('accepted')?'<span class=mini>✓</span>':`<button class="mini pri" data-a=relok data-v=${r.item.id}>${t('accept')}</button><button class=mini data-a=relno data-v=${r.item.id}>${t('reject')}</button>`}</div>`}).join(''):`<p class=mu>${t('nores')}</p>`},true);
 document.addEventListener('change',e=>{if(e.target.id==='s_name'){S.name=e.target.value.trim();saveS();stage()}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;if((a.dataset.a==='bg'||a.classList.contains('asb'))&&e.target!==a)return;const f=acts[a.dataset.a];if(f)f(a.dataset.v,a)});
 // long-press / right-click contextual menu (iOS style)

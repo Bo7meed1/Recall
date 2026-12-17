@@ -237,6 +237,10 @@
 
     var boost = new Set(options.boostIds || []);
     var intent = parseIntent(query);
+    var entityTokens = new Set();
+    extractEntities(items || []).forEach(function (e) {
+      if (terms.has(e.token)) entityTokens.add(e.token);
+    });
     var weights = { title: 7, tags: 6, group: 4, desc: 3.5, body: 2.5, url: 2, kind: 1.5 };
     var phrase = normalizedQuery.length > 3 ? normalizedQuery : '';
 
@@ -266,6 +270,14 @@
         else if (intent === 'code' && /(رمز|كود|code|otp)\D{0,12}\d{4,8}/.test(all)) score += 9;
         else if (intent === 'link' && (item.kind === 'link' || item.url)) score += 6;
         else if (item.kind === intent) score += 6;
+      }
+      // Entity awareness: a name/topic recurring across the library
+      // groups its items together, direct match still first.
+      if (score > 0 && entityTokens.size) {
+        var titleTags = fields.title + ' ' + fields.tags;
+        entityTokens.forEach(function (tok) {
+          if (titleTags.indexOf(tok) >= 0) score += 3;
+        });
       }
       if (item.fav && score > 0) score += 0.4;
       return { item: item, score: score, matched: matched };
@@ -317,6 +329,17 @@
     var myDomain = domainOf(item.url);
     var accepted = new Set(item.related || []);
     var rejected = new Set(item.relatedRejected || []);
+    // Rare shared title/tag tokens usually mean same person or topic.
+    var entities = extractEntities(items || []);
+    var entityById = new Map();
+    entities.forEach(function (e) {
+      if (e.count > 4) return;
+      e.ids.forEach(function (id) {
+        if (!entityById.has(id)) entityById.set(id, []);
+        entityById.get(id).push(e);
+      });
+    });
+    var myEntities = new Set((entityById.get(item.id) || []).map(function (e) { return e.token; }));
 
     return (items || []).filter(function (other) {
       return other.id !== item.id && !rejected.has(other.id);
@@ -335,6 +358,10 @@
       if (myDomain && myDomain === domainOf(other.url)) {
         score += 3; reasons.push('domain');
       }
+      var sharedEntity = (entityById.get(other.id) || [])
+        .find(function (e) { return myEntities.has(e.token); });
+      if (sharedEntity) { score += 4; reasons.push('entity'); }
+      if (item.kind && item.kind === other.kind && score > 0) score += 0.5;
       var shared = 0;
       tokenize((other.title || '') + ' ' + (other.desc || '')).forEach(function (word) {
         if (word.length > 3 && myWords.has(word)) shared++;
@@ -343,10 +370,126 @@
       var days = Math.abs((item.created || 0) - (other.created || 0)) / 86400000;
       if (days <= 2 && score > 0) { score += 0.5; reasons.push('time'); }
       if (accepted.has(other.id)) { score += 100; reasons.push('accepted'); }
-      return { item: other, score: score, reasons: Array.from(new Set(reasons)) };
+      return { item: other, score: score, reasons: Array.from(new Set(reasons)),
+        entity: sharedEntity ? sharedEntity.label : '' };
     }).filter(function (row) { return row.score >= (options.minScore || 3); })
       .sort(function (a, b) { return b.score - a.score; })
       .slice(0, options.limit || 6);
+  }
+
+
+  /* ---------------- local intelligence (no AI, nothing leaves device) ---------------- */
+
+  var GENERIC = new Set(('صوره صورة فيديو رابط رقم هاتف ملاحظه ملاحظة ملف صوت نص موقع تطبيق حساب كلمه كلمة مرور ' +
+    'the and for with from this that photo image video link note file number phone').split(' ').map(normalizeText));
+
+  // Tokens that look like a person/topic: appear in titles/tags of 2+ items,
+  // are not generic kind words. Returns [{token,label,count,ids}] by count.
+  function extractEntities(items) {
+    var map = new Map();
+    (items || []).forEach(function (item) {
+      var seen = new Set();
+      var raw = String(item.title || '') + ' ' + (item.tags || []).join(' ');
+      raw.split(/[^\p{L}\p{N}]+/u).forEach(function (word) {
+        var tok = stem(normalizeText(word));
+        if (tok.length < 3 || GENERIC.has(tok) || /^\d+$/.test(tok) || seen.has(tok)) return;
+        seen.add(tok);
+        var e = map.get(tok) || { token: tok, label: word, count: 0, ids: [] };
+        e.count++; e.ids.push(item.id);
+        map.set(tok, e);
+      });
+    });
+    return Array.from(map.values())
+      .filter(function (e) { return e.count >= 2; })
+      .sort(function (a, b) { return b.count - a.count || a.token.localeCompare(b.token); });
+  }
+
+  function dayKey(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  /*
+   * One quiet memory to resurface on home, or null. Deterministic per day
+   * (same pick all day, rotates tomorrow), never the dismissed item that
+   * day, and nothing when the library is too small to mean anything.
+   * options: {now, dismissed:'YYYY-M-D:id', opened:{id:ts}}
+   */
+  function pickResurface(items, options) {
+    options = options || {};
+    var list = (items || []).filter(function (i) { return i && i.created; });
+    if (list.length < 3) return null;
+    var now = options.now || Date.now();
+    var today = dayKey(now);
+    var dismissedId = '';
+    if (options.dismissed && options.dismissed.indexOf(today + ':') === 0) {
+      dismissedId = options.dismissed.slice(today.length + 1);
+    }
+    var opened = options.opened || {};
+    var day = 86400000;
+    var dNow = new Date(now);
+    var pools = {
+      onthisday: list.filter(function (i) {
+        var d = new Date(i.created);
+        return now - i.created >= 28 * day && d.getDate() === dNow.getDate();
+      }),
+      favorite: list.filter(function (i) { return i.fav && now - i.created >= 14 * day; }),
+      recent: list.filter(function (i) {
+        var age = now - i.created;
+        return age >= 2 * day && age <= 10 * day && !opened[i.id];
+      }),
+      memory: list.filter(function (i) { return now - i.created >= 30 * day; })
+    };
+    // Rotate which kind of memory leads, by day of year.
+    var order = ['onthisday', 'favorite', 'recent', 'memory'];
+    var start = Math.floor((now - startOfDay(new Date(dNow.getFullYear(), 0, 1).getTime())) / day) % order.length;
+    for (var k = 0; k < order.length; k++) {
+      var reason = order[(start + k) % order.length];
+      var pool = pools[reason].filter(function (i) { return i.id !== dismissedId; });
+      if (!pool.length) continue;
+      // Stable pseudo-random pick for today.
+      var seed = 0, key = today + reason;
+      for (var c = 0; c < key.length; c++) seed = (seed * 31 + key.charCodeAt(c)) >>> 0;
+      pool.sort(function (a, b) { return String(a.id).localeCompare(String(b.id)); });
+      return { item: pool[seed % pool.length], reason: reason };
+    }
+    return null;
+  }
+
+  /*
+   * 2-3 contextual query chips from the actual library: a recurring
+   * person/topic, a frequent tag, a kind he saves often. [] when small.
+   */
+  function homeSuggestions(items, lang) {
+    var list = items || [];
+    if (list.length < 4) return [];
+    var out = [], seen = new Set();
+    function push(q) {
+      var key = normalizeText(q);
+      if (q && !seen.has(key) && out.length < 3) { seen.add(key); out.push(q); }
+    }
+    var entities = extractEntities(list);
+    if (entities.length) push(entities[0].label);
+    var tagCount = new Map();
+    list.forEach(function (i) {
+      (i.tags || []).forEach(function (tag) {
+        var key = normalizeText(tag);
+        if (key && !GENERIC.has(key)) tagCount.set(tag, (tagCount.get(tag) || 0) + 1);
+      });
+    });
+    var topTag = Array.from(tagCount.entries()).sort(function (a, b) { return b[1] - a[1]; })[0];
+    if (topTag && topTag[1] >= 2) push(topTag[0]);
+    var kindCount = {};
+    list.forEach(function (i) { kindCount[i.kind] = (kindCount[i.kind] || 0) + 1; });
+    var kindWords = lang === 'en'
+      ? { image: 'photos', link: 'links', video: 'videos', audio: 'audio', doc: 'documents' }
+      : { image: 'الصور', link: 'الروابط', video: 'الفيديوهات', audio: 'الصوتيات', doc: 'الملفات' };
+    var topKind = Object.keys(kindWords)
+      .filter(function (k) { return (kindCount[k] || 0) >= 3; })
+      .sort(function (a, b) { return kindCount[b] - kindCount[a]; })[0];
+    if (topKind) push(kindWords[topKind]);
+    if (entities.length > 1) push(entities[1].label);
+    return out;
   }
 
   /* ---------------- sorting & timeline ---------------- */
@@ -540,6 +683,9 @@
     parseIntent: parseIntent,
     selectRelevant: selectRelevant,
     relatedMemories: relatedMemories,
+    extractEntities: extractEntities,
+    pickResurface: pickResurface,
+    homeSuggestions: homeSuggestions,
     sortMemories: sortMemories,
     timelineGroups: timelineGroups,
     sanitizeItem: sanitizeItem,

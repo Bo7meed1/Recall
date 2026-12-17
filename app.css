@@ -281,3 +281,44 @@ html.amb-lite @media(prefers-reduced-data:reduce){#aurora i{animation:none}}
   *,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}
   .core,.ring{animation:none!important}
 }
+
+/* ---- v14: intelligence + feeling (solid matte, no glass, no blur filters) ---- */
+#stage.i #body{width:min(400px,100%)}
+.resurf{width:100%;display:flex;align-items:stretch;gap:2px;background:var(--surface);border:.5px solid var(--bd2);border-radius:var(--r-lg);padding:6px;margin-top:10px;box-shadow:var(--shadow-sm,0 4px 18px rgba(0,0,0,.14));animation:rise .45s var(--sp) both}
+.resurf-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;color:var(--tx);cursor:pointer;text-align:start;padding:6px;border-radius:calc(var(--r-lg) - 6px);transition:transform var(--t-med) var(--sp),background var(--t-fast)}
+.resurf-main:active{transform:scale(.985)}
+.resurf-main img{width:44px;height:44px;flex:none;border-radius:12px;object-fit:cover}
+.resurf-ic{width:44px;height:44px;flex:none;border-radius:12px;background:var(--in);display:grid;place-items:center;color:var(--mu)}
+.resurf-tx{min-width:0;display:flex;flex-direction:column;gap:1px}
+.resurf-tx small{color:var(--mu);font-size:12.5px;font-weight:600;letter-spacing:.01em}
+.resurf-tx b{font-size:15.5px;font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.resurf-x{flex:none;width:36px;border:0;background:none;color:var(--mu);cursor:pointer;border-radius:12px;display:grid;place-items:center}
+.resurf-x:active{background:var(--in)}
+.hchips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px;animation:rise .45s .06s var(--sp) both}
+.hchip{min-height:36px;padding:6px 15px;border-radius:var(--r-pill);background:var(--surface);border:.5px solid var(--bd2);color:var(--tx);font-size:14.5px;font-weight:500;cursor:pointer;transition:transform var(--t-med) var(--sp),background var(--t-fast)}
+.hchip:active{transform:scale(.95);background:var(--in)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.rel-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:var(--surface);border:.5px solid var(--bd2);border-radius:var(--r-md);color:var(--tx);cursor:pointer;text-align:start;padding:8px 10px;transition:transform var(--t-med) var(--sp)}
+.rel-main:active{transform:scale(.985)}
+.rel-main img{width:40px;height:40px;flex:none;border-radius:10px;object-fit:cover}
+.rel-main .resurf-ic{width:40px;height:40px;border-radius:10px}
+/* save success moment */
+.tok{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2fbf71;color:#fff;font-size:13px;font-weight:800;animation:tokpop .5s var(--spb) both}
+@keyframes tokpop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+.orb.saved .core{animation:savedcore .65s var(--sp) both}
+@keyframes savedcore{35%{transform:scale(1.06)}70%{transform:scale(.99)}100%{transform:scale(1)}}
+.favb.pop{animation:favpop .45s var(--spb) both}
+@keyframes favpop{40%{transform:scale(1.45) rotate(10deg)}100%{transform:scale(1)}}
+/* orb touch warmth + time-of-day aurora (home/results only, paused elsewhere) */
+body.warm #aurora .a2{opacity:calc(var(--amb-o)*1.25)}
+body[data-tod=evening] #aurora .a2{background:radial-gradient(circle,rgba(120,90,220,.28) 0%,rgba(90,80,200,.10) 45%,transparent 68%)}
+body[data-tod=morning] #aurora .a1{background:radial-gradient(circle,rgba(70,140,240,.32) 0%,rgba(70,140,240,.12) 42%,transparent 68%)}
+:root[data-theme=light] body[data-tod=evening] #aurora .a2{background:radial-gradient(circle,rgba(170,150,240,.26) 0%,rgba(170,150,240,.09) 45%,transparent 68%)}
+/* library first-paint stagger, fast and once */
+#lib-body.enter .card,#lib-body.enter .gcard{animation:rise .38s var(--sp) both}
+#lib-body.enter>*:nth-child(2) .card,#lib-body.enter .gcard:nth-child(2){animation-delay:.03s}
+#lib-body.enter>*:nth-child(3) .card,#lib-body.enter .gcard:nth-child(3){animation-delay:.06s}
+#lib-body.enter>*:nth-child(4) .card,#lib-body.enter .gcard:nth-child(4){animation-delay:.09s}
+#lib-body.enter>*:nth-child(5) .card,#lib-body.enter .gcard:nth-child(5){animation-delay:.12s}
+#lib-body.enter>*:nth-child(n+6) .card,#lib-body.enter .gcard:nth-child(n+6){animation-delay:.14s}
+@media(prefers-reduced-motion:reduce){.resurf,.hchips,#lib-body.enter .card,#lib-body.enter .gcard,.tok,.orb.saved .core,.favb.pop{animation:none!important}}
