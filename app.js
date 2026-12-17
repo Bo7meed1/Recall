@@ -260,11 +260,11 @@ ob.addEventListener('pointerdown',e=>{try{ob.setPointerCapture(e.pointerId)}catc
 ob.addEventListener('pointermove',e=>{lookAt(e.clientX,e.clientY);if(!O.drag)return;const dx=e.clientX-O.sx,dy=e.clientY-O.sy,r=Math.hypot(dx,dy);if(r>8)O.moved=1;const f=r?(100*(1-Math.exp(-r/100)))/r:0;O.tx=dx*f;O.ty=dy*f});
 const oUp=()=>{if(!O.drag)return;O.drag=0;O.tx=O.ty=0;O.ts=1;look(0,0);if(!O.moved){O.vs+=2.4;buzz(14);listen()}else buzz(6);oGo()};
 ['pointerup','pointercancel'].forEach(n=>ob.addEventListener(n,oUp));
-addEventListener('deviceorientation',e=>{if(O.drag||e.gamma==null)return;look(clamp(e.gamma/28,-1,1),clamp((e.beta-45)/28,-1,1))});
+let _lx=9,_ly=9;addEventListener('deviceorientation',e=>{if(O.drag||e.gamma==null)return;const x=clamp(e.gamma/28,-1,1),y=clamp((e.beta-45)/28,-1,1);if(Math.abs(x-_lx)<.03&&Math.abs(y-_ly)<.03)return;_lx=x;_ly=y;look(x,y)});
 // ---- views ----
 function setOrb(){ob.className='orb'+(R.mode==='l'?' l':'')+(R.res&&(R.res.busy||R.res.ai)?' t':'')+(R.sp?' s':'')+(R.res?' sm':'');syncAmb()}
 function syncAmb(){const b=document.body;if(!b)return;b.dataset.screen=R.sv||(R.res||R.chat.length?'res':'home');b.dataset.amb=R.mode==='l'?'l':(R.res&&(R.res.busy||R.res.ai))?'t':R.sp?'s':'idle'}
-const card=it=>`<div class=card data-a=open data-v=${it.id}><div class=th>${it.thumb?`<img src="${it.thumb}" alt="">`:ic(KI[it.kind]||'note',24)}</div><div class=cb><b>${esc(it.title)}</b>${it.desc?`<div class=ds>${esc(it.desc)}</div>`:''}<div class=mu>${[colL(it.col),it.category,fd(it.created),it.reminderAt?'⏰ '+fd(it.reminderAt):''].filter(Boolean).join(' · ')}${it.status==='busy'?` <span class=why>${t('busy')}</span>`:it.status==='failed'?` <span style="color:#ff7b7b">${t('failed')}</span>`:''}</div></div><button class="favb${it.fav?' on':''}" data-a=cardfav data-v=${it.id} aria-label="${t('fav')}">${it.fav?'★':'☆'}</button>${linkOf(it)?`<button class=go data-a=go data-v=${it.id} aria-label="${t('open')}">${ic('ext',18)}</button>`:''}</div>`;
+const card=it=>`<div class=card data-a=open data-v=${it.id}><div class=th>${it.thumb?`<img src="${it.thumb}" alt="" loading=lazy decoding=async>`:ic(KI[it.kind]||'note',22)}</div><div class=cb><b>${esc(it.title)}</b><small>${fd(it.created)}${it.status==='busy'?' · '+t('busy'):it.status==='failed'?' · '+t('failed'):''}</small></div><button class="favb${it.fav?' on':''}" data-a=cardfav data-v=${it.id} aria-label="${t('fav')}">${it.fav?'★':'☆'}</button></div>`;
 const libCard=it=>`<div class=swp data-id=${it.id}><button class=dl data-a=swdel data-v=${it.id}>${t('del')}</button>${card(it)}</div>`;
 // ---- direct results: the requested thing first, no repetition ----
 const dedupeAnswer=a=>{const seen=new Set(),out=[];
@@ -293,8 +293,8 @@ const act=v.type==='phone'?`<a class="btn sm" href="tel:${esc(v.value)}">${t('ca
 :v.type==='url'?`<a class="btn sm" href="${esc(v.value)}" target="_blank" rel="noopener">${t('open')}</a>`
 :v.type==='email'?`<a class="btn sm" href="mailto:${esc(v.value)}">${t('open')}</a>`:'';
 return `<div class=val><div class=val-v dir=ltr>${esc(v.value)}</div><div class=val-a>${act}<button class="btn sm g" data-a=copyv data-v="${esc(v.value)}">${t('copy')}</button></div></div>`};
-const heroHtml=it=>`<figure class=hero data-a=open data-v=${it.id}><img src="${it.thumb}" alt="${esc(it.title)}"><figcaption><b>${esc(it.title)}</b><small>${fd(it.created)}</small></figcaption></figure>`;
-const srcRow=it=>`<button class=src-row data-a=open data-v=${it.id}><span class=src-th>${it.thumb?`<img src="${it.thumb}" alt="">`:ic(KI[it.kind]||'note',20)}</span><span class=src-tx><b>${esc(it.title)}</b><small>${fd(it.created)}</small></span></button>`;
+const heroHtml=it=>`<figure class=hero data-a=open data-v=${it.id}><img decoding=async src="${it.thumb}" alt="${esc(it.title)}"><figcaption><b>${esc(it.title)}</b><small>${fd(it.created)}</small></figcaption></figure>`;
+const srcRow=it=>`<button class=src-row data-a=open data-v=${it.id}><span class=src-th>${it.thumb?`<img src="${it.thumb}" alt="" loading=lazy decoding=async>`:ic(KI[it.kind]||'note',20)}</span><span class=src-tx><b>${esc(it.title)}</b><small>${fd(it.created)}</small></span></button>`;
 function stage(){const r=R.res;$('#stage').className=r||R.chat.length?'r':'i';
 $('#app').classList.toggle('res',!!r);setOrb();
 if(!r){$('#body').innerHTML=`<div class=mu>${t('hi')}${S.name?(S.lang==='ar'?'، ':', ')+esc(S.name):''}</div><h1>${t(R.mode==='l'?'listen':'q')}</h1>${items.length?'':`<p class=mu>${t('empty_hint')}</p>`}${aiOn()?'':`<button class=chip data-a=ai style="margin-top:6px">✦ ${t('ai_chip')}</button>`}`;return}
@@ -344,8 +344,8 @@ r.onerror=e=>toast(e.error==='not-allowed'||e.error==='service-not-allowed'?t('m
 r.onend=()=>{R.rec=null;R.mode='';const v=$('#q').value.trim();setBar();stage();if(v)ask(v,1)};
 try{r.start()}catch(e){toast(t('err'))}}
 // ---- sheets (iOS card-stack modal, push/pop, drag to dismiss) ----
-const slide=(pg,dir)=>{const s=(dir==='push'?1:-1)*(document.documentElement.dir==='rtl'?-1:1)*38;try{pg.animate([{transform:`translateX(${s}px)`,opacity:0},{transform:'none',opacity:1}],{duration:520,easing:SPR})}catch(e){}};
-const closeDom=()=>{const el=$('#sheet');if(!el.firstChild){syncAmb();return}el.firstChild.classList.add('out');clearTimeout(R.ct);R.ct=setTimeout(()=>{el.innerHTML='';R.sv='';syncAmb()},320)};
+const slide=(pg,dir)=>{const s=(dir==='push'?1:-1)*(document.documentElement.dir==='rtl'?-1:1)*38;try{pg.animate([{transform:`translateX(${s}px)`,opacity:0},{transform:'none',opacity:1}],{duration:340,easing:SPR})}catch(e){}};
+const closeDom=()=>{const el=$('#sheet');if(!el.firstChild){syncAmb();return}el.firstChild.classList.add('out');clearTimeout(R.ct);R.ct=setTimeout(()=>{el.innerHTML='';R.sv='';syncAmb()},240)};
 const sheet=(h,keep,dir)=>{const el=$('#sheet');
 if(!h){if(R.so){R.so=0;$('#app').classList.remove('under');if(history.state&&history.state.s){R.pb=1;try{history.back()}catch(e){R.pb=0}}}closeDom();return}
 if(!R.so){R.so=1;$('#app').classList.add('under');try{history.pushState({s:1},'')}catch(e){}}
@@ -357,36 +357,37 @@ const bk=a=>`<button class="ib bk" data-a=${a} data-pop=1 aria-label=back>${ic('
 const nav=(title,left,lg=1)=>`<div class=nb>${left||'<span class=sp></span>'}<b class="nt${lg?'':' on'}">${esc(title)}</b>${xb}</div>${lg?`<h1 class=lt>${esc(title)}</h1>`:''}`;
 function toast(m,o={}){const e=$('#toast');e.innerHTML=`<span>${esc(m)}</span>${o.undo?`<button data-a=undo>${t('undo')}</button>`:''}`;e.className='show'+(o.undo?' u':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',o.undo?5000:2600)}
 function actSheet(title,btns){R.asb=btns;$('#asw').innerHTML=`<div class=asb data-a=asx><div class=as><div class=asg>${title?`<p class=ast>${esc(title)}</p>`:''}${btns.map((b,i)=>`<button class="asbtn${b.red?' r':''}" data-a=asp data-v=${i}>${b.l}</button>`).join('')}</div><button class="asbtn c" data-a=asx>${t('cancel')}</button></div></div>`}
-const asClose=()=>{const b=$('#asw .asb');if(!b)return;b.classList.add('out');setTimeout(()=>{$('#asw').innerHTML=''},260)};
+const asClose=()=>{const b=$('#asw .asb');if(!b)return;b.classList.add('out');setTimeout(()=>{$('#asw').innerHTML=''},200)};
 
 const KIND_LABEL={text:'notes',image:'images',video:'videos',audio:'audios',doc:'docs',link:'links'};
-const gridCard=it=>`<button class=gcard data-a=open data-v=${it.id}>${it.thumb?`<img src="${it.thumb}" alt="">`:`<span class=gicon>${ic(KI[it.kind]||'note',34)}</span>`}<b>${esc(it.title)}</b><small>${[t(KIND_LABEL[it.kind]||'notes'),fd(it.created)].join(' · ')}${it.fav?' ★':''}</small></button>`;
+const gridCard=it=>`<button class=gcard data-a=open data-v=${it.id}>${it.thumb?`<img src="${it.thumb}" alt="" loading=lazy decoding=async>`:`<span class=gicon>${ic(KI[it.kind]||'note',32)}</span>`}<b>${esc(it.title)}${it.fav?' ★':''}</b></button>`;
 const fmtBytes=n=>{if(!Number.isFinite(n))return'—';const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(n>=10||!i?0:1)+' '+u[i]};
 function libFiltered(){let L=items.filter(i=>(R.lf==='all'||(R.lf==='fav'?i.fav:i.kind===R.lf))&&(!R.lc||colL(i.col)===R.lc));
 if(R.lq.trim())L=RC.rankMemories(L,R.lq,{synonyms:SYN,stopWords:STOP,kindWords:KW,collectionLabel:colL}).map(r=>r.item);
 else L=RC.sortMemories(L,S.libSort,S.lang==='ar'?'ar-IQ':'en-GB');return L}
-function bindLib(focus){const q=$('#lq');if(q){q.oninput=()=>{R.lq=q.value;openLib('keep',1)};if(focus){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
-const so=$('#lsort');if(so)so.onchange=()=>{S.libSort=so.value;saveS();openLib('keep')}}
+function libBodyHtml(L,view){
+if(!items.length)return `<div class=emp>${t('empty_hint')}<div class=row style="justify-content:center"><button class=btn data-a=add>${ic('plus',18)} ${t('add')}</button></div></div>`;
+if(!L.length)return `<div class=emp>${t('no_filter')}<div class=row style="justify-content:center"><button class="btn g" data-a=lclear>${t('clear_filter')}</button></div></div>`;
+if(view==='grid')return `<div class=grid2>${L.map(gridCard).join('')}</div>`;
+if(view==='timeline')return RC.timelineGroups(L).map(g=>`<div class=tl-h>${t({today:'today',yesterday:'yesterday',week:'this_week',month:'this_month',earlier:'earlier'}[g.key])}</div>${g.items.map(libCard).join('')}`).join('');
+return L.map(libCard).join('')}
+function updateLib(){const b=$('#lib-body');if(!b){openLib('keep');return}const L=libFiltered();b.innerHTML=libBodyHtml(L,S.libView||'list');const c=$('#lib-count');if(c)c.textContent=t('items_n').replace('{n}',L.length)}
+function bindLib(focus){const q=$('#lq');if(q){q.oninput=()=>{R.lq=q.value;clearTimeout(R.ldt);R.ldt=setTimeout(updateLib,120)};if(focus){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+const so=$('#lsort');if(so)so.onchange=()=>{S.libSort=so.value;saveS();updateLib()}}
 function openLib(dir,focus){R.sv='lib';const cs=[...new Set(items.map(i=>colL(i.col)).filter(Boolean))],L=libFiltered(),view=S.libView||'list';
 const filters=[['all',t('all')],['fav','★ '+t('fav')],['text',t('notes')],['image',t('images')],['video',t('videos')],['audio',t('audios')],['doc',t('docs')],['link',t('links')]];
 const filtActive=R.lf!=='all'||!!R.lc||S.libSort!=='newest'||view==='timeline';
 const tools=items.length?`<div class=lib-tools><label class=lib-search>${ic('search',18)}<input id=lq type=search value="${esc(R.lq)}" placeholder="${t('lib_search')}" aria-label="${t('lib_search')}"></label>
 <div class=lib-row><span class=seg>${[['list','view_list'],['grid','view_grid']].map(([v,k])=>`<button class="${view===v?'on':''}" data-a=lview data-v=${v}>${t(k)}</button>`).join('')}</span>
 <button class="filt-btn${filtActive?' active':''}" data-a=lfilters aria-expanded="${!!R.lopen}">${ic('sl',17)} ${t('filters')}<span class=dot></span></button>
-<span class=count>${t('items_n').replace('{n}',L.length)}</span></div>
+<span class=count id=lib-count>${t('items_n').replace('{n}',L.length)}</span></div>
 ${R.lopen?`<div class=filt-panel><div class=src-label>${t('type_t')}</div>
 <div class=chips>${filters.map(([v,l])=>`<button class="chip${R.lf===v?' on':''}" data-a=lf data-v=${v}>${l}</button>`).join('')}</div>
 ${cs.length?`<div class=src-label>${t('coll')}</div><div class=chips><button class="chip${R.lc?'':' on'}" data-a=lc data-v="">${t('all')}</button>${cs.map(c=>`<button class="chip${R.lc===c?' on':''}" data-a=lc data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
 <div class=src-label>${t('sort_t')}</div><div class=lib-row style="margin-bottom:10px"><select class=sel id=lsort aria-label=sort>${[['newest','sort_new'],['oldest','sort_old'],['alpha','sort_alpha'],['type','sort_type']].map(([v,k])=>`<option value=${v}${S.libSort===v?' selected':''}>${t(k)}</option>`).join('')}</select></div>
 <div class=src-label>${t('display')}</div><div class=chips><button class="chip${view==='timeline'?' on':''}" data-a=lview data-v=timeline>${t('view_timeline')}</button>${filtActive?`<button class=chip data-a=lclear>${t('clear_filter')}</button>`:''}</div>
 </div>`:''}</div>`:'';
-let body='';
-if(!items.length)body=`<div class=emp>${t('empty_hint')}<div class=row style="justify-content:center"><button class=btn data-a=add>${ic('plus',18)} ${t('add')}</button></div></div>`;
-else if(!L.length)body=`<div class=emp>${t('no_filter')}<div class=row style="justify-content:center"><button class="btn g" data-a=lclear>${t('clear_filter')}</button></div></div>`;
-else if(view==='grid')body=`<div class=grid2>${L.map(gridCard).join('')}</div>`;
-else if(view==='timeline')body=RC.timelineGroups(L).map(g=>`<div class=tl-h>${t({today:'today',yesterday:'yesterday',week:'this_week',month:'this_month',earlier:'earlier'}[g.key])}</div>${g.items.map(libCard).join('')}`).join('');
-else body=L.map(libCard).join('');
-sheet(`${nav(t('lib'))}${tools}${body}`,dir==='keep',dir==='keep'?'':dir);bindLib(focus)}
+sheet(`${nav(t('lib'))}${tools}<div id=lib-body>${libBodyHtml(L,view)}</div>`,dir==='keep',dir==='keep'?'':dir);bindLib(focus)}
 function openItem(id,dir){const it=byId(id);if(!it)return;R.fl=R.sv==='lib'||(R.sv==='item'&&R.fl);if(R.cur!==id)R.edit=0;R.sv='item';R.cur=id;if(R.ou)URL.revokeObjectURL(R.ou);R.ou=it.blob?URL.createObjectURL(it.blob):'';
 const pv=it.kind==='image'?`<img class=pv src="${R.ou}" data-a=zoom alt="">`:it.kind==='video'?`<video class=pv controls playsinline src="${R.ou}"></video>`:it.kind==='audio'?`<audio controls src="${R.ou}" style="width:100%;margin-bottom:14px"></audio>`:'';
 const lu=linkOf(it),op=lu?`<a class="btn g" href="${esc(lu)}" target=_blank rel=noopener>${t('open')}</a>`:it.kind==='doc'&&R.ou?`<a class="btn g" href="${R.ou}" target=_blank>${t('open')}</a>`:'';
@@ -404,8 +405,7 @@ ${it.ocr?`<div class=src-label>${t('ocr_t')}</div><textarea class=in id=e_ocr ro
 ${it.transcript?`<div class=src-label>${t('transcript_t')}</div><textarea class=in id=e_tr rows=4>${esc(it.transcript)}</textarea>`:''}
 <div class=row><button class=btn data-a=upd style="flex:1">${t('save')}</button><button class="btn g" data-a=unedit>${t('cancel')}</button></div>
 <div class=row><button class="btn d" data-a=del>${t('del')}</button></div>`,false,dir);return}
-const rel=RC.relatedMemories(it,items,{limit:5});
-const relHtml=rel.length?`<details class=sec><summary>${t('related')}</summary><div class=sec-body><p class=mu style="margin-bottom:10px">${t('related_hint')}</p>${rel.map(r=>`<div class=rel-row>${card(r.item)}${r.reasons.includes('accepted')?`<span class=mini>✓</span>`:`<button class="mini pri" data-a=relok data-v=${r.item.id}>${t('accept')}</button><button class=mini data-a=relno data-v=${r.item.id}>${t('reject')}</button>`}</div>`).join('')}</div></details>`:'';
+const relHtml=items.length>1?`<details class=sec data-rel=${it.id}><summary>${t('related')}</summary><div class=sec-body></div></details>`:'';
 const org=[colL(it.col)?`<div class=kv><span>${t('coll')}</span><b>${esc(colL(it.col))}</b></div>`:'',it.category?`<div class=kv><span>${t('category')}</span><b>${esc(it.category)}</b></div>`:'',it.tags.length?`<div class=tagrow style="margin-top:10px">${it.tags.map(x=>`<span class=tagchip>${esc(x)}</span>`).join('')}</div>`:''].filter(Boolean).join('');
 sheet(`${nav('',R.fl?bk('back'):'',0)}${pv}${status}
 <div class=det-title>${esc(it.title)}</div>
@@ -430,52 +430,45 @@ const vAdd=()=>{R.sv='add';sheet(`${nav(t('add'),'',0)}
 </div>`)};
 const LN={ar:'العربية',en:'English'},effT=()=>S.theme==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):S.theme;
 const swap=f=>{try{if(document.startViewTransition)return document.startViewTransition(f)}catch(e){}f()};
-function vSet(dir){R.sv='set';const on=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
+function vSet(dir){R.sv='set';
 sheet(`${nav(t('set'))}
-<h3>${t('personal_t')}</h3>
 <input class=in id=s_name value="${esc(S.name)}" placeholder="${t('name_t')}" aria-label="${t('name_t')}">
 <div class=grp><button class=li data-a=pl><span>${t('lang_t')}</span><i>${LN[S.lang]}<b class=ch>›</b></i></button>
 <button class=li data-a=pt><span>${t('theme_b')}</span><i>${t('th_'+effT())}<b class=ch>›</b></i></button>
-${R.ip?`<button class=li data-a=inst><span>${t('inst')}</span><i><b class=ch>›</b></i></button>`:''}
-${'Notification'in window&&Notification.permission!=='granted'?`<button class=li data-a=notify><span>${t('notify')}</span><i><b class=ch>›</b></i></button>`:''}</div>
+${R.ip?`<button class=li data-a=inst><span>${t('inst')}</span><i><b class=ch>›</b></i></button>`:''}</div>
 <h3>${t('ai_t')}</h3>
 <div class=grp><button class=li data-a=ai><span>${t('ai_t')}</span><i>${t(aiOn()?'ai_on':'ai_off')}<b class=ch>›</b></i></button>
 <div class=li><span>${t('local_only')}</span><button class="tg${S.localOnly?' on':''}" data-a=localonly aria-label=toggle></button></div>
 <div class=li><span>${t('speak')}</span><button class="tg${S.speak?' on':''}" data-a=spk aria-label=toggle></button></div>
 <button class=li data-a=vc><span>${t('voice')}</span><i>${vl()}<b class=ch>›</b></i></button></div>
 <h3>${t('data_t')}</h3>
-<div class=grp><div class=li><span>${t('storage')} · ${t('items_n').replace('{n}',items.length)}</span><i id=stg>…</i></div>
-<button class=li data-a=exp><span>${t('exp')}</span><i><b class=ch>›</b></i></button>
+<div class=grp><button class=li data-a=exp><span>${t('exp')}</span><i><b class=ch>›</b></i></button>
 <button class=li data-a=imp><span>${t('imp')}</span><i><b class=ch>›</b></i></button>
-<div class=li><span>${t('backup_rem')}</span><select class=sel id=s_backup>${[[0,'backup_never'],[7,'backup_7'],[14,'backup_14'],[30,'backup_30']].map(([v,k])=>`<option value=${v}${S.backupEveryDays===v?' selected':''}>${t(k)}</option>`).join('')}</select></div></div>
-${S.lastBackup?`<p class=mu style="margin:0 16px 12px">${t('last_backup').replace('{d}',fd(S.lastBackup))}</p>`:''}
-<h3>${t('privacy_t')}</h3>
-<div class=grp><div class=li><span>${t(on?'off_on':'off_no')}</span></div></div>
-<p class=mu style="margin:0 16px 8px">${t('local')}</p><p class=mu style="margin:0 16px 14px">${t('local_search_note')}</p>
-<div class=grp danger-zone><button class="li r" data-a=wipe>${t('wipe')}</button></div>`,true,dir);
+<div class=li><span>${t('storage')}</span><i id=stg>${t('items_n').replace('{n}',items.length)}</i></div></div>
+<p class=mu style="margin:0 16px 16px;font-size:14px">${t('local')}</p>
+<details class=sec><summary>${t('advanced')}</summary><div class=sec-body>
+<div class=grp style="margin-bottom:10px">${'Notification'in window&&Notification.permission!=='granted'?`<button class=li data-a=notify><span>${t('notify')}</span><i><b class=ch>›</b></i></button>`:''}
+<div class=li><span>${t('backup_rem')}</span><select class=sel id=s_backup>${[[0,'backup_never'],[7,'backup_7'],[14,'backup_14'],[30,'backup_30']].map(([v,k])=>`<option value=${v}${S.backupEveryDays===v?' selected':''}>${t(k)}</option>`).join('')}</select></div>
+${S.lastBackup?`<div class=li><span>${t('last_backup').replace('{d}',fd(S.lastBackup))}</span></div>`:''}
+<button class="li r" data-a=wipe>${t('wipe')}</button></div>
+</div></details>`,true,dir);
 const bs=$('#s_backup');if(bs)bs.onchange=()=>{S.backupEveryDays=+bs.value;saveS();buzz(8)};
-if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{const el=$('#stg');if(el)el.textContent=t('storage_used').replace('{u}',fmtBytes(e.usage)).replace('{q}',fmtBytes(e.quota))}).catch(()=>{})}
+if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{const el=$('#stg');if(el)el.textContent=t('items_n').replace('{n}',items.length)+' · '+fmtBytes(e.usage)}).catch(()=>{})}
 function vPick(k,dir='push'){R.sv='pk';const cur=effT(),o=k==='l'?Object.keys(LN).map(x=>[x,LN[x],S.lang===x]):[['dark',t('th_dark'),cur==='dark'],['light',t('th_light'),cur==='light']];
 sheet(`${nav(t(k==='l'?'lang_t':'theme_b'),bk('set'))}<div class=grp>${o.map(([x,n,on])=>`<button class=li data-a=pv data-v="${k}:${x}"><span>${n}</span><i>${on?'✓':''}</i></button>`).join('')}</div>`,true,dir)}
 function vVoice(dir){R.sv='vc';const cur=S.voice||'g:Charon',a=S.lang==='ar',dv=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>v.lang.toLowerCase().startsWith(S.lang)).slice(0,14),
 row=(id,l,sub)=>`<button class=li data-a=pvc data-v="${esc(id)}"><span>${esc(l)}${sub?` <small class=mu>${esc(sub)}</small>`:''}</span><i>${cur===id?'✓':''}</i></button>`;
 sheet(`${nav(t('voice'),bk('set'))}<h3>${t('v_m')}</h3><div class=grp>${GV.m.map(([n,d],i)=>row('g:'+n,(a?'رجل ':'Man ')+(i+1),d)).join('')}</div><h3>${t('v_f')}</h3><div class=grp>${GV.f.map(([n,d],i)=>row('g:'+n,(a?'بنت ':'Woman ')+(i+1),d)).join('')}</div>${dv.length?`<h3>${t('v_d')}</h3><div class=grp>${dv.map(v=>row('d:'+v.voiceURI,v.name,'')).join('')}</div>`:''}<p class=mu style="margin:0 16px">${t('v_need')}</p>`,dir==='keep',dir==='keep'?'':'push')}
 function vAI(){R.sv='ai';const modelOpts=[...new Set([...(R.models||[]),'gemini-3.8-flash','gemini-3.5-flash-lite'])];
-sheet(`${nav(t('ai_t'),bk('set'))}<p class=step><b>1</b><span>${t('st1')}</span></p><p class=step><b>2</b><span>${t('st2')}</span></p><p class=step><b>3</b><span>${t('st3')}</span></p>
-<a class="btn g w" href="https://aistudio.google.com/apikey" target=_blank rel=noopener>${t('studio')}</a>
+sheet(`${nav(t('ai_t'),bk('set'))}
+<a class="btn g w" href="https://aistudio.google.com/apikey" target=_blank rel=noopener style="margin-top:4px">${t('studio')}</a>
 <div class=ar style="margin-top:14px"><input class=in id=s_key dir=ltr type=password autocomplete=off placeholder="AIza…" value="${esc(S.key)}" style="margin:0"><button class=ib data-a=pastek aria-label=paste>${ic('paste')}</button></div>
-<details class=sec style="margin-top:14px"><summary>${t('advanced')}</summary><div class=sec-body>
-<input class=in id=s_model dir=ltr list=ml value="${esc(S.model)}" placeholder="${t('model')}">
+<input class=in id=s_model dir=ltr list=ml value="${esc(S.model)}" placeholder="${t('model')}" style="margin-top:10px">
 <datalist id=ml>${modelOpts.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
-<input class=in id=s_proxy dir=ltr type=url placeholder="${t('proxy')}" value="${esc(S.proxy||'')}">
-<div class=grp style="margin-bottom:0"><div class=li><span>${t('remember_key')}</span><button class="tg${S.rememberKey?' on':''}" data-a=rememberkey aria-label=toggle></button></div>
-<div class=li><span>${t('local_only')}</span><button class="tg${S.localOnly?' on':''}" data-a=localonly aria-label=toggle></button></div></div>
-</div></details>
 <button class="btn w" data-a=test>${t('test')}</button>
 ${S.key?`<button class="btn g w" data-a=removekey>${t('remove_key')}</button>`:''}
 <p class=mu id=tr style="margin-top:10px;min-height:22px"></p>
-<div class=note-box>${t('ai_note')}<br><br>${t('session_key_note')}<br><br>${t('proxy_note')}</div>
-<p class=mu style="margin-top:8px">${t('priv')}</p>`,false,'push')}
+<p class=mu style="font-size:14px">${t('ai_note')}</p>`,false,'push')}
 // ---- capture: one door for everything ----
 const rd=b=>new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(b)});
 async function bmp(f,k){if(k==='image')return createImageBitmap(f);const v=document.createElement('video'),u=URL.createObjectURL(f);v.muted=true;v.playsInline=true;v.src=u;try{await new Promise((a,b)=>{v.onloadeddata=a;v.onerror=b;setTimeout(b,8000)});v.currentTime=Math.min(1,(v.duration||2)/2);await new Promise(a=>{v.onseeked=a;setTimeout(a,3000)});const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);return await createImageBitmap(c)}finally{URL.revokeObjectURL(u)}}
@@ -528,9 +521,7 @@ toast(t('imp_report').replace('{n}',n).replace('{s}',skipped).replace('{i}',inva
 if(check.settings)actSheet(t('restore_prefs'),[{l:t('restore'),fn:()=>{Object.assign(S,check.settings);saveS();applyUI();if(R.sv==='set')vSet('pop')}},{l:t('keep_mine'),fn:()=>{}}]);
 if(aiOn())queue()}catch(e){toast(t('backup_bad'))}}
 const gv=i=>$('#'+i).value.trim(),tg=s=>s.split(/[,،]/).map(x=>x.trim()).filter(Boolean);
-async function saveKey(){S.key=gv('s_key');S.model=gv('s_model').replace(/^models\//,'');const px=gv('s_proxy');
-if(px&&!/^https:\/\//i.test(px)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(px))throw Error(t('proxy'));
-S.proxy=px;saveS()}
+async function saveKey(){S.key=gv('s_key');const m=$('#s_model');if(m)S.model=m.value.trim().replace(/^models\//,'');saveS()}
 async function toggleRecord(){if(R.mr){R.mr.stop();return}
 if(!navigator.mediaDevices||!window.MediaRecorder)return toast(t('unsupported'));
 try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[],mr=new MediaRecorder(stream);R.mr=mr;
@@ -548,7 +539,7 @@ main:()=>{primeAudio();if(R.mode==='l')return listen();const v=$('#q').value.tri
 lc:v=>{R.lc=v;openLib('keep')},lf:v=>{R.lf=v;openLib('keep')},lview:v=>{S.libView=v;saveS();openLib('keep')},
 lclear:()=>{R.lf='all';R.lc='';R.lq='';S.libSort='newest';if(S.libView==='timeline')S.libView='list';saveS();openLib('keep')},
 lfilters:()=>{R.lopen=!R.lopen;buzz(6);openLib('keep')},
-cardfav:async v=>{const it=byId(v);if(!it)return;it.fav=it.fav?0:1;buzz(8);await persist(it);stage();if(R.sv==='lib')openLib('keep')},
+cardfav:async (v,a)=>{const it=byId(v);if(!it)return;it.fav=it.fav?0:1;buzz(8);if(a&&a.classList){a.classList.toggle('on',!!it.fav);a.textContent=it.fav?'★':'☆'}await persist(it);if(R.lf==='fav'&&R.sv==='lib')updateLib()},
 copyv:async v=>{try{await navigator.clipboard.writeText(v);toast(t('copied'));buzz(8)}catch(e){const ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(t('copied'))}catch(x){toast(t('err'))}ta.remove()}},
 follow:v=>{const q=t('follow'+v);$('#q').value=q;setBar();ask(q)},
 newchat:()=>{R.chat=[];R.res=null;$('#q').value='';setBar();seq++;stage()},
@@ -591,6 +582,7 @@ wipe:()=>actSheet(t('wipeq'),[{l:t('wipe'),red:1,fn:async()=>{await tx('items','
 items=[];R.res=null;R.chat=[];cache.clear();sheet('');stage();toast(t('deleted'))}}]),
 zoom:(v,a)=>a.classList.toggle('zm')};
 try{speechSynthesis.onvoiceschanged=()=>{if(R.sv==='vc')vVoice('keep')}}catch(e){}
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.rel||!d.open||d.dataset.done)return;d.dataset.done=1;const it=byId(d.dataset.rel);if(!it)return;const rel=RC.relatedMemories(it,items,{limit:5});d.querySelector('.sec-body').innerHTML=rel.length?rel.map(r=>`<div class=rel-row>${card(r.item)}${r.reasons.includes('accepted')?'<span class=mini>✓</span>':`<button class="mini pri" data-a=relok data-v=${r.item.id}>${t('accept')}</button><button class=mini data-a=relno data-v=${r.item.id}>${t('reject')}</button>`}</div>`).join(''):`<p class=mu>${t('nores')}</p>`},true);
 document.addEventListener('change',e=>{if(e.target.id==='s_name'){S.name=e.target.value.trim();saveS();stage()}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;if((a.dataset.a==='bg'||a.classList.contains('asb'))&&e.target!==a)return;const f=acts[a.dataset.a];if(f)f(a.dataset.v,a)});
 // long-press / right-click contextual menu (iOS style)
@@ -612,7 +604,7 @@ if(dg.on){dg.dy=Math.max(0,dy);dg.sh.style.transition='none';dg.sh.style.transfo
 document.addEventListener('touchend',()=>{if(sx&&sx.on){const{w,c,d}=sx;c.style.transition='';if(d>200)softDel(w.dataset.id);else if(d>46){w.classList.add('op');c.style.transform=`translateX(${SGN()*100}px)`;buzz(8)}else{w.classList.remove('op');c.style.transform=''}}sx=null;
 if(dg&&dg.on){const{sh,dy,t:t0}=dg;sh.style.transition='';if(dy>110||dy/(Date.now()-t0)>.6){sheet('')}else sh.style.transform=''}dg=null},{passive:true});
 // inputs
-$('#q').oninput=()=>{setBar();bump(.6);clearTimeout(R.dt);const v=$('#q').value.trim();if(!v){seq++;R.res=null;stage();return}quick(v);if(aiOn()&&items.length&&v.length>2)R.dt=setTimeout(()=>deep(v,0,0),600)};
+$('#q').oninput=()=>{setBar();clearTimeout(R.dt);clearTimeout(R.qt);const v=$('#q').value.trim();if(!v){seq++;R.res=null;stage();return}R.qt=setTimeout(()=>quick(v),50);if(aiOn()&&items.length&&v.length>2)R.dt=setTimeout(()=>deep(v,0,0),600)};
 $('#q').onkeydown=e=>{if(e.key==='Enter')ask($('#q').value)};
 $('#fi').onchange=async e=>{for(const f of e.target.files)await ingest({file:f})};
 $('#fm').onchange=e=>{const f=e.target.files[0];if(f)imp(f)};
@@ -620,6 +612,8 @@ addEventListener('paste',e=>{if(e.target.closest&&e.target.closest('input,textar
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();[...e.dataTransfer.files].forEach(f=>ingest({file:f}))});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();R.ip=e});
 document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('amb-paused',document.hidden));
+let _sct;const _onScroll=()=>{document.documentElement.classList.add('amb-scroll');clearTimeout(_sct);_sct=setTimeout(()=>document.documentElement.classList.remove('amb-scroll'),160)};
+document.addEventListener('scroll',_onScroll,{passive:true,capture:true});
 try{if(navigator.connection&&navigator.connection.saveData)document.documentElement.classList.add('amb-lite')}catch(e){}
 addEventListener('popstate',()=>{if(R.pb){R.pb=0;return}if(R.so){R.so=0;$('#app').classList.remove('under');closeDom()}});
 function applyUI(){const d=document.documentElement;d.lang=S.lang;d.dir=S.lang==='ar'?'rtl':'ltr';const th=effT();d.dataset.theme=th;
@@ -642,5 +636,5 @@ catch(e){setTimeout(()=>toast(t('err')+': IndexedDB'),400)}
 applyUI();const params=new URLSearchParams(location.search),sm=params.get('shared'),action=params.get('action');
 if(sm){toast(t('shared').replace('{n}',sm));history.replaceState(null,'',location.pathname)}
 if(action==='library')openLib();else if(action==='add')vAdd();
-checkReminders();setInterval(checkReminders,60000);checkBackupDue();
-if(aiOn())queue()})();
+checkReminders();setInterval(checkReminders,60000);
+const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:2500}):f=>setTimeout(f,1200);idle(()=>{checkBackupDue();if(aiOn())queue()})})();
