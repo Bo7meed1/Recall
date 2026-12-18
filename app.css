@@ -609,3 +609,39 @@ body[data-screen=pk] .set-sec,body[data-screen=vc] .set-sec,body[data-screen^=se
 .swp.swiping .dl,.swp.armed .dl{opacity:1;visibility:visible;transition:opacity .12s,background .15s}
 .swp.armed .dl{background:#d92d20;font-weight:700}
 @media(prefers-reduced-motion:reduce){.swp .card{transition:none}}
+
+/* ---- v27: library filter redesign + horizontal-overflow root fix.
+   The old .chips row (nowrap, overflow-x:auto) sized the .lib-tools grid
+   column to its min-content, widening the whole sheet past the screen. ---- */
+html,body{overflow-x:hidden;max-width:100%}
+.sh{overflow-x:hidden}
+.sh>*{min-width:0;max-width:100%}
+.chips{flex-wrap:wrap;overflow-x:visible}
+.sel{max-width:100%;min-width:0;box-sizing:border-box}
+.ar>*{min-width:0}
+.srow>*{min-width:0}
+.srow .sel{flex:0 1 auto;max-width:46%}
+.lib-tools{width:100%;min-width:0;grid-template-columns:minmax(0,1fr)}
+.lib-tools .lib-row{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);min-width:0}
+.lib-seg{min-width:0}
+.lib-tools-side{min-width:0}
+/* calm panel: no big box, settings-style sections */
+body[data-screen=lib] .filt-panel,.filt-panel{width:100%;min-width:0;box-sizing:border-box;
+  background:transparent;border:0;border-top:.5px solid var(--bd2);border-radius:0;
+  padding:4px 2px 8px;margin:2px 0 10px;animation:setexp .3s var(--sp)}
+.fsec{min-width:0;margin-top:14px}
+.fsec:first-child{margin-top:10px}
+.flabel{font-size:13px;font-weight:500;color:var(--mu);margin:0 6px 8px}
+.fchips{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+.fchips .chip{flex:0 1 auto;min-width:0;max-width:100%;min-height:36px;padding:6px 14px;
+  font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fseg{display:flex;width:100%;min-width:0;background:var(--in);border:.5px solid var(--bd2);
+  border-radius:12px;padding:3px;gap:2px;box-sizing:border-box}
+.fseg button{flex:1 1 0;min-width:0;border:0;background:none;color:var(--mu);
+  font-size:13.5px;font-weight:600;min-height:36px;padding:6px 4px;border-radius:9px;
+  cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:background var(--t-fast),color var(--t-fast)}
+.fseg button.on{background:var(--hi);color:var(--tx);box-shadow:none}
+.fclear{display:block;margin:12px auto 0;background:none;border:0;color:var(--mu);
+  font-size:14px;font-weight:600;min-height:36px;padding:6px 14px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.filt-panel{animation:none}}
