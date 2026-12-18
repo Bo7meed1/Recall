@@ -372,3 +372,20 @@ html.amb-paused .rib,html.amb-paused .core,#stage.r .rib{animation-play-state:pa
 .live-tx small{font-size:12px}
 .live-dot{width:8px;height:8px;border-radius:50%;background:var(--ac);flex:none;animation:pulse 1.2s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.live,.live-dot{animation:none!important}}
+
+/* ---- v16: living waveform hero — the wave itself is home, tap it and it hears you ---- */
+#wavew{display:flex;justify-content:center;width:100%}
+#stage.r #wavew{display:none}
+.wave{appearance:none;background:radial-gradient(ellipse 62% 58% at 50% 50%,rgba(47,125,246,.20),rgba(47,125,246,.05) 55%,transparent 75%);
+  border:0;padding:0;margin:4vh auto 18px;width:min(560px,94vw);height:clamp(120px,22vh,168px);
+  cursor:pointer;flex:none;border-radius:32px;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  transition:transform var(--t-med) var(--sp)}
+.wave:active{transform:scale(.985)}
+.wave:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+#wavec{display:block;width:100%;height:100%}
+:root[data-theme=light] .wave{background:radial-gradient(ellipse 62% 58% at 50% 50%,rgba(76,154,255,.16),rgba(76,154,255,.04) 55%,transparent 75%)}
+.live-words{font-family:var(--font-d);font-size:clamp(27px,7.6vw,36px);line-height:1.45;font-weight:700;max-width:360px;min-height:1.45em}
+.live-words .old{color:var(--mu);opacity:.72}
+.live-words .now{color:var(--tx)}
+.listening-note{font-size:14.5px}
+@media(prefers-reduced-motion:reduce){.wave{transition:none}}
