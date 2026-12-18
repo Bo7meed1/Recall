@@ -191,6 +191,12 @@ live_none|دا أدوّر بمكتبتك…|Looking through your library…
 save_offer|أحفظ هذا كنص؟|Save this as a note?
 save_it|احفظه|Save it
 search_it|ابحث عنه|Search instead
+general|عام|General
+th_auto|تلقائي|Auto
+backup_t|نسخة احتياطية|Backup
+ai_local|محلي|Local
+key_t|مفتاح الذكاء|AI key
+memories_n|{n} ذكرى|{n} memories
 empty_home|مكتبتك فارغة هسه. احفظ أول ذكرى وخلي الباقي عليّ.|Your library is empty for now. Save your first memory and leave the rest to me.
 `.split('\n').reduce((o,l)=>{const[k,a,e]=l.split('|');o.ar[k]=a;o.en[k]=e;return o},{ar:{},en:{}});
 const RC=window.RecallCore;
@@ -199,7 +205,7 @@ const saveS=()=>{try{const o={...S};if(!S.rememberKey){delete o.key;sessionStora
 const t=k=>D[S.lang][k]??k,$=s=>document.querySelector(s),aiOn=()=>(!!S.key||!!S.proxy)&&!S.localOnly;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}},clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const P={back:'M15 5l-7 7 7 7',plus:'M12 5v14M5 12h14',x:'M6 6l12 12M18 6L6 18',wave:'M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4',send:'M5 12h14M13 6l6 6-6 6',stop:'M7 7h10v10H7z',grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',sl:'M4 8h10M18 8h2M4 16h2M10 16h10M14 6v4M6 14v4',link:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1',note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',image:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',video:'M4 6h11v12H4zM15 10l5-3v10l-5-3',audio:'M9 18V6l10-2v12M9 18a2 2 0 1 1-2-2M19 16a2 2 0 1 1-2-2',paste:'M9 4h6v3H9zM7 5H5v15h14V5h-2',ext:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',search:'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM20 20l-3.8-3.8',edit:'M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17zM13.5 6.5l3 3'};
+const P={back:'M15 5l-7 7 7 7',plus:'M12 5v14M5 12h14',x:'M6 6l12 12M18 6L6 18',wave:'M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4',send:'M5 12h14M13 6l6 6-6 6',stop:'M7 7h10v10H7z',grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',sl:'M4 8h10M18 8h2M4 16h2M10 16h10M14 6v4M6 14v4',link:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1',note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',image:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',video:'M4 6h11v12H4zM15 10l5-3v10l-5-3',audio:'M9 18V6l10-2v12M9 18a2 2 0 1 1-2-2M19 16a2 2 0 1 1-2-2',paste:'M9 4h6v3H9zM7 5H5v15h14V5h-2',ext:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',search:'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM20 20l-3.8-3.8',edit:'M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17zM13.5 6.5l3 3',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z',moon:'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z',spark:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z',arch:'M4 7h16M6 7v13h12V7M4 7l1.5-3h13L20 7M10 12h4',db:'M12 3c4.4 0 8 1.1 8 2.5S16.4 8 12 8 4 6.9 4 5.5 7.6 3 12 3zM4 5.5v13C4 19.9 7.6 21 12 21s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5',lock:'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2.5',bell:'M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2.2 2.2 0 0 0 4 0',up:'M12 16V4M6 10l6-6 6 6M4 20h16',down:'M12 4v12M6 10l6 6 6-6M4 20h16',spk:'M4 10v4h4l5 4V6l-5 4zM16.5 8.5a5 5 0 0 1 0 7',key:'M14 10a4.5 4.5 0 1 0-4.4 5.6L4 21v-3h3v-3h3l1.6-1.6A4.5 4.5 0 0 0 14 10z'};
 const ic=(n,s=22)=>`<svg width=${s} height=${s} viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><path d="${P[n]}"/></svg>`;
 const KI={image:'image',video:'video',link:'link',audio:'audio',doc:'note',text:'note'};
 const KW={image:'صوره image screenshot photo',video:'فيديو video clip',link:'رابط link موقع website',audio:'صوت audio',doc:'ملف file document pdf',text:'نص text ملاحظه note'};
@@ -482,25 +488,23 @@ function libBodyHtml(L,view){
 if(!items.length)return `<div class=emp>${t('empty_hint')}<div class=row style="justify-content:center"><button class=btn data-a=add>${ic('plus',18)} ${t('add')}</button></div></div>`;
 if(!L.length)return `<div class=emp>${t('no_filter')}<div class=row style="justify-content:center"><button class="btn g" data-a=lclear>${t('clear_filter')}</button></div></div>`;
 if(view==='grid')return `<div class=grid2>${L.map(gridCard).join('')}</div>`;
-if(view==='timeline')return RC.timelineGroups(L).map(g=>`<div class=tl-h>${t({today:'today',yesterday:'yesterday',week:'this_week',month:'this_month',earlier:'earlier'}[g.key])}</div>${g.items.map(libCard).join('')}`).join('');
+if(view==='timeline'||(!R.lq.trim()&&(S.libSort==='newest'||S.libSort==='oldest')))return RC.timelineGroups(L).filter(g=>g.items.length).map(g=>`<div class=tl-h>${t({today:'today',yesterday:'yesterday',week:'this_week',month:'this_month',earlier:'earlier'}[g.key])}</div>${g.items.map(libCard).join('')}`).join('');
 return L.map(libCard).join('')}
-function updateLib(){const b=$('#lib-body');if(!b){openLib('keep');return}const L=libFiltered();b.innerHTML=libBodyHtml(L,S.libView||'list');const c=$('#lib-count');if(c)c.textContent=t('items_n').replace('{n}',L.length)}
+function updateLib(){const b=$('#lib-body');if(!b){openLib('keep');return}const L=libFiltered();b.innerHTML=libBodyHtml(L,S.libView||'list');const c=$('#lib-count');if(c)c.textContent=t('memories_n').replace('{n}',L.length)}
 function bindLib(focus){const q=$('#lq');if(q){q.oninput=()=>{R.lq=q.value;clearTimeout(R.ldt);R.ldt=setTimeout(updateLib,120)};if(focus){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 const so=$('#lsort');if(so)so.onchange=()=>{S.libSort=so.value;saveS();updateLib()}}
-function openLib(dir,focus){R.sv='lib';const cs=[...new Set(items.map(i=>colL(i.col)).filter(Boolean))],L=libFiltered(),view=S.libView||'list';
-const filters=[['all',t('all')],['fav','★ '+t('fav')],['text',t('notes')],['image',t('images')],['video',t('videos')],['audio',t('audios')],['doc',t('docs')],['link',t('links')]];
-const filtActive=R.lf!=='all'||!!R.lc||S.libSort!=='newest'||view==='timeline';
-const tools=items.length?`<div class=lib-tools><label class=lib-search>${ic('search',18)}<input id=lq type=search value="${esc(R.lq)}" placeholder="${t('lib_search')}" aria-label="${t('lib_search')}"></label>
-<div class=lib-row><span class=seg>${[['list','view_list'],['grid','view_grid']].map(([v,k])=>`<button class="${view===v?'on':''}" data-a=lview data-v=${v}>${t(k)}</button>`).join('')}</span>
-<button class="filt-btn${filtActive?' active':''}" data-a=lfilters aria-expanded="${!!R.lopen}">${ic('sl',17)} ${t('filters')}<span class=dot></span></button>
-<span class=count id=lib-count>${t('items_n').replace('{n}',L.length)}</span></div>
-${R.lopen?`<div class=filt-panel><div class=src-label>${t('type_t')}</div>
-<div class=chips>${filters.map(([v,l])=>`<button class="chip${R.lf===v?' on':''}" data-a=lf data-v=${v}>${l}</button>`).join('')}</div>
+function openLib(dir,focus){R.sv='lib';R.lq='';if(R.lf!=='fav')R.lf='all';const cs=[...new Set(items.map(i=>colL(i.col)).filter(Boolean))],L=libFiltered(),view=S.libView||'list';
+const filtActive=!!R.lc||S.libSort!=='newest'||view==='timeline';
+const tools=items.length?`<div class=lib-tools>
+<div class=lib-row><span class="seg lib-seg">${[['all',t('all')],['fav',t('fav')]].map(([v,l])=>`<button class="${R.lf===v?'on':''}" data-a=lf data-v=${v}>${l}</button>`).join('')}</span>
+<span class=lib-tools-side><button class="lib-ic${view==='grid'?' on':''}" data-a=lview data-v=${view==='grid'?'list':'grid'} aria-label="${t(view==='grid'?'view_list':'view_grid')}">${ic('grid',18)}</button>
+<button class="lib-ic${filtActive?' active':''}" data-a=lfilters aria-expanded="${!!R.lopen}" aria-label="${t('filters')}">${ic('sl',18)}<span class=dot></span></button></span></div>
+${R.lopen?`<div class=filt-panel>
 ${cs.length?`<div class=src-label>${t('coll')}</div><div class=chips><button class="chip${R.lc?'':' on'}" data-a=lc data-v="">${t('all')}</button>${cs.map(c=>`<button class="chip${R.lc===c?' on':''}" data-a=lc data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
 <div class=src-label>${t('sort_t')}</div><div class=lib-row style="margin-bottom:10px"><select class=sel id=lsort aria-label=sort>${[['newest','sort_new'],['oldest','sort_old'],['alpha','sort_alpha'],['type','sort_type']].map(([v,k])=>`<option value=${v}${S.libSort===v?' selected':''}>${t(k)}</option>`).join('')}</select></div>
-<div class=src-label>${t('display')}</div><div class=chips><button class="chip${view==='timeline'?' on':''}" data-a=lview data-v=timeline>${t('view_timeline')}</button>${filtActive?`<button class=chip data-a=lclear>${t('clear_filter')}</button>`:''}</div>
+<div class=src-label>${t('display')}</div><div class=chips><button class="chip${view==='timeline'?' on':''}" data-a=lview data-v=timeline>${t('view_timeline')}</button><button class="chip${view==='list'?' on':''}" data-a=lview data-v=list>${t('view_list')}</button>${filtActive?`<button class=chip data-a=lclear>${t('clear_filter')}</button>`:''}</div>
 </div>`:''}</div>`:'';
-sheet(`${nav(t('lib'))}${tools}<div id=lib-body class=${R.libSeen?'':'enter'}>${libBodyHtml(L,view)}</div>`,dir==='keep',dir==='keep'?'':dir);R.libSeen=1;bindLib(focus)}
+sheet(`<div class=nb><span class=sp></span><b class=nt>${esc(t('lib'))}</b>${xb}</div><div class=lib-head><h1 class=lib-title>${esc(t('lib'))}</h1><div class=lib-sub id=lib-count>${t('memories_n').replace('{n}',L.length)}</div></div>${tools}<div id=lib-body class=${R.libSeen?'':'enter'}>${libBodyHtml(L,view)}</div>`,dir==='keep',dir==='keep'?'':dir);R.libSeen=1;bindLib(focus)}
 function openItem(id,dir){const it=byId(id);if(!it)return;R.fl=R.sv==='lib'||(R.sv==='item'&&R.fl);if(R.cur!==id)R.edit=0;R.sv='item';R.cur=id;try{S.opened=S.opened||{};S.opened[id]=Date.now();const ks=Object.keys(S.opened);if(ks.length>200)ks.sort((a,b)=>S.opened[a]-S.opened[b]).slice(0,ks.length-200).forEach(k=>delete S.opened[k]);saveS()}catch(e){}if(R.ou)URL.revokeObjectURL(R.ou);R.ou=it.blob?URL.createObjectURL(it.blob):'';
 const pv=it.kind==='image'?`<img class=pv src="${R.ou}" data-a=zoom alt="">`:it.kind==='video'?`<video class=pv controls playsinline src="${R.ou}"></video>`:it.kind==='audio'?`<audio controls src="${R.ou}" style="width:100%;margin-bottom:14px"></audio>`:'';
 const lu=linkOf(it),op=lu?`<a class="btn g" href="${esc(lu)}" target=_blank rel=noopener>${t('open')}</a>`:it.kind==='doc'&&R.ou?`<a class="btn g" href="${R.ou}" target=_blank>${t('open')}</a>`:'';
@@ -535,30 +539,32 @@ ${relHtml}`,false,dir)}
 const vAdd=pickAny;
 const LN={ar:'العربية',en:'English'},effT=()=>S.theme==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):S.theme;
 const swap=f=>{try{if(document.startViewTransition)return document.startViewTransition(f)}catch(e){}f()};
-function vSet(dir){R.sv='set';
-sheet(`${nav(t('set'))}
-<input class=in id=s_name value="${esc(S.name)}" placeholder="${t('name_t')}" aria-label="${t('name_t')}">
-<div class=grp><button class=li data-a=pl><span>${t('lang_t')}</span><i>${LN[S.lang]}<b class=ch>›</b></i></button>
-<button class=li data-a=pt><span>${t('theme_b')}</span><i>${t('th_'+effT())}<b class=ch>›</b></i></button>
-${R.ip?`<button class=li data-a=inst><span>${t('inst')}</span><i><b class=ch>›</b></i></button>`:''}</div>
-<h3>${t('ai_t')}</h3>
-<div class=grp><button class=li data-a=ai><span>${t('ai_t')}</span><i>${t(aiOn()?'ai_on':'ai_off')}<b class=ch>›</b></i></button>
-<div class=li><span>${t('local_only')}</span><button class="tg${S.localOnly?' on':''}" data-a=localonly aria-label=toggle></button></div>
-<div class=li><span>${t('speak')}</span><button class="tg${S.speak?' on':''}" data-a=spk aria-label=toggle></button></div>
-<button class=li data-a=vc><span>${t('voice')}</span><i>${vl()}<b class=ch>›</b></i></button></div>
-<h3>${t('data_t')}</h3>
-<div class=grp><button class=li data-a=exp><span>${t('exp')}</span><i><b class=ch>›</b></i></button>
-<button class=li data-a=imp><span>${t('imp')}</span><i><b class=ch>›</b></i></button>
-<div class=li><span>${t('storage')}</span><i id=stg>${t('items_n').replace('{n}',items.length)}</i></div></div>
-<p class=mu style="margin:0 16px 16px;font-size:14px">${t('local')}</p>
-<details class=sec><summary>${t('advanced')}</summary><div class=sec-body>
-<div class=grp style="margin-bottom:10px">${'Notification'in window&&Notification.permission!=='granted'?`<button class=li data-a=notify><span>${t('notify')}</span><i><b class=ch>›</b></i></button>`:''}
-<div class=li><span>${t('backup_rem')}</span><select class=sel id=s_backup>${[[0,'backup_never'],[7,'backup_7'],[14,'backup_14'],[30,'backup_30']].map(([v,k])=>`<option value=${v}${S.backupEveryDays===v?' selected':''}>${t(k)}</option>`).join('')}</select></div>
-${S.lastBackup?`<div class=li><span>${t('last_backup').replace('{d}',fd(S.lastBackup))}</span></div>`:''}
-<button class="li r" data-a=wipe>${t('wipe')}</button></div>
-</div></details>`,true,dir);
+function vSet(dir){R.sv='set';const open=R.setOpen||'';
+const aiVal=aiOn()?t('ai_on'):(S.localOnly&&(S.key||S.proxy)?t('ai_local'):t('ai_off'));
+const chev=`<b class=ch>›</b>`;
+const row=(a,icon,label,val,extra='')=>`<button class="srow${extra}" data-a=${a}><span class=sic>${ic(icon,20)}</span><span class=slb>${label}</span>${val?`<i class=sval>${val}</i>`:''}${chev}</button>`;
+const expRow=(k,icon,label,val)=>`<button class="srow${open===k?' open':''}" data-a=setexp data-v=${k} aria-expanded="${open===k}"><span class=sic>${ic(icon,20)}</span><span class=slb>${label}</span>${val?`<i class=sval>${val}</i>`:''}<b class="ch rot">›</b></button>`;
+const sub=(inner)=>`<div class=set-exp>${inner}</div>`;
+const liRow=(a,icon,label,val)=>`<button class=sli data-a=${a}><span class=sic sm>${ic(icon,18)}</span><span class=slb>${label}</span>${val?`<i class=sval>${val}</i>`:''}${chev}</button>`;
+const tgRow=(a,icon,label,on)=>`<div class=sli><span class=sic sm>${ic(icon,18)}</span><span class=slb>${label}</span><button class="tg${on?' on':''}" data-a=${a} aria-label=toggle></button></div>`;
+sheet(`<div class=nb>${xb}<b class="nt on">${esc(t('set'))}</b><span class=sp></span></div>
+<div class=set-head><button class=set-av data-a=editname aria-label="${t('name_t')}"><i></i></button>
+<input class=set-name id=s_name value="${esc(S.name)}" placeholder="${t('name_t')}" aria-label="${t('name_t')}">
+<div class=set-sub id=stg2>${t('memories_n').replace('{n}',items.length)}</div></div>
+<div class=set-sec>${t('general')}</div>
+<div class=set-rows>${row('pl','globe',t('lang_t'),LN[S.lang])}
+<div class="srow theme"><span class=sic>${ic('moon',20)}</span><span class=slb>${t('theme_b')}</span><span class=seg3>${[['dark','th_dark'],['light','th_light'],['auto','th_auto']].map(([v,k])=>`<button class="${S.theme===v?'on':''}" data-a=settheme data-v=${v}>${t(k)}</button>`).join('')}</span></div></div>
+<div class=set-sec>${t('ai_t')}</div>
+<div class=set-rows>${expRow('ai','spark',t('ai_t'),aiVal)}
+${open==='ai'?sub(tgRow('localonly','lock',t('local_only'),S.localOnly)+tgRow('spk','spk',t('speak'),S.speak)+liRow('vc','audio',t('voice'),vl())+liRow('ai','key',t('key_t'),S.key||S.proxy?t('ai_on'):t('ai_off'))):''}</div>
+<div class=set-sec>${t('data_t')}</div>
+<div class=set-rows>${expRow('backup','arch',t('backup_t'),S.lastBackup?fd(S.lastBackup):'')}
+${open==='backup'?sub(liRow('exp','up',t('exp'),'')+liRow('imp','down',t('imp'),'')+(S.lastBackup?`<div class=set-note>${t('last_backup').replace('{d}',fd(S.lastBackup))}</div>`:'')):''}
+<div class=srow><span class=sic>${ic('db',20)}</span><span class=slb>${t('storage')}</span><i class=sval id=stg>${t('items_n').replace('{n}',items.length)}</i></div></div>
+<div class=set-rows style="margin-top:26px">${expRow('adv','sl',t('advanced'),'')}
+${open==='adv'?sub((R.ip?liRow('inst','down',t('inst'),''):'')+('Notification'in window&&Notification.permission!=='granted'?liRow('notify','bell',t('notify'),''):'')+`<div class=sli><span class=sic sm>${ic('bell',18)}</span><span class=slb>${t('backup_rem')}</span><select class=sel id=s_backup>${[[0,'backup_never'],[7,'backup_7'],[14,'backup_14'],[30,'backup_30']].map(([v,k])=>`<option value=${v}${S.backupEveryDays===v?' selected':''}>${t(k)}</option>`).join('')}</select></div><p class=set-note>${t('local')}</p><button class="sli r" data-a=wipe><span class=slb>${t('wipe')}</span></button>`):''}</div>`,true,dir);
 const bs=$('#s_backup');if(bs)bs.onchange=()=>{S.backupEveryDays=+bs.value;saveS();buzz(8)};
-if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{const el=$('#stg');if(el)el.textContent=t('items_n').replace('{n}',items.length)+' · '+fmtBytes(e.usage)}).catch(()=>{})}
+if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{const el=$('#stg'),el2=$('#stg2');if(el)el.textContent=t('items_n').replace('{n}',items.length)+' · '+fmtBytes(e.usage);if(el2)el2.textContent=t('memories_n').replace('{n}',items.length)+' · '+fmtBytes(e.usage)}).catch(()=>{})}
 function vPick(k,dir='push'){R.sv='pk';const cur=effT(),o=k==='l'?Object.keys(LN).map(x=>[x,LN[x],S.lang===x]):[['dark',t('th_dark'),cur==='dark'],['light',t('th_light'),cur==='light']];
 sheet(`${nav(t(k==='l'?'lang_t':'theme_b'),bk('set'))}<div class=grp>${o.map(([x,n,on])=>`<button class=li data-a=pv data-v="${k}:${x}"><span>${n}</span><i>${on?'✓':''}</i></button>`).join('')}</div>`,true,dir)}
 function vVoice(dir){R.sv='vc';const cur=S.voice||'g:Charon',a=S.lang==='ar',dv=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>v.lang.toLowerCase().startsWith(S.lang)).slice(0,14),
@@ -660,7 +666,7 @@ const x=await navigator.clipboard.readText();if(x)ingest({text:x});else toast(t(
 relok:async v=>{const it=byId(R.cur),other=byId(v);if(!it||!other)return;it.related=[...new Set([...(it.related||[]),v])];other.related=[...new Set([...(other.related||[]),it.id])];
 it.relatedRejected=(it.relatedRejected||[]).filter(x=>x!==v);await persist(it);await persist(other);buzz(10);openItem(it.id)},
 relno:async v=>{const it=byId(R.cur);if(!it)return;it.relatedRejected=[...new Set([...(it.relatedRejected||[]),v])];await persist(it);openItem(it.id)},
-localonly:(v,a)=>{S.localOnly=S.localOnly?0:1;saveS();a.classList.toggle('on',!!S.localOnly);buzz(8);stage()},
+localonly:(v,a)=>{S.localOnly=S.localOnly?0:1;saveS();a.classList.toggle('on',!!S.localOnly);buzz(8);stage();if(R.sv==='set')setTimeout(()=>vSet('keep'),60)},
 rememberkey:(v,a)=>{S.rememberKey=S.rememberKey?0:1;saveS();a.classList.toggle('on',!!S.rememberKey);buzz(8)},
 removekey:()=>{S.key='';saveS();try{sessionStorage.removeItem('recall.k')}catch(e){}toast(t('key_removed'));stage();vAI()},
 notify:async()=>{try{await Notification.requestPermission()}catch(e){}vSet('pop')},
@@ -678,7 +684,7 @@ delete it._reminded;try{await persist(it);toast(t('saved2'));buzz(10)}catch(e){t
 redo:()=>{const it=byId(R.cur);sheet('');analyze(it,1)},
 del:()=>{const id=R.cur;actSheet(t('delq'),[{l:t('del'),red:1,fn:async()=>{await softDel(id);R.fl?openLib('pop'):sheet('')}}])},
 spk:(v,a)=>{S.speak=S.speak?0:1;saveS();a.classList.toggle('on',!!S.speak);buzz(8)},
-pl:()=>vPick('l'),pt:()=>vPick('t'),pv:v=>{const[k,x]=v.split(':');if(k==='l')S.lang=x;else S.theme=x;saveS();swap(()=>{applyUI();vPick(k,'')})},
+pl:()=>vPick('l'),pt:()=>vPick('t'),setexp:v=>{R.setOpen=R.setOpen===v?'':v;buzz(6);vSet('keep')},settheme:v=>{S.theme=v;saveS();buzz(8);swap(()=>{applyUI();if(R.sv==='set')vSet('keep')})},editname:()=>{const n=$('#s_name');if(n){n.focus();n.select()}},pv:v=>{const[k,x]=v.split(':');if(k==='l')S.lang=x;else S.theme=x;saveS();swap(()=>{applyUI();vPick(k,'')})},
 pastek:async()=>{try{$('#s_key').value=(await navigator.clipboard.readText()).trim()}catch(e){toast(t('err'))}},
 test:async()=>{const o=$('#tr');try{await saveKey()}catch(e){o.textContent=e.message;return}
 if(!S.key&&!S.proxy){o.textContent='';stage();return}o.textContent=t('testing');
@@ -741,7 +747,7 @@ document.addEventListener('scroll',_onScroll,{passive:true,capture:true});
 try{if(navigator.connection&&navigator.connection.saveData)document.documentElement.classList.add('amb-lite')}catch(e){}
 addEventListener('popstate',()=>{if(R.pb){R.pb=0;return}if(R.so){R.so=0;$('#app').classList.remove('under');closeDom()}});
 function applyUI(){const d=document.documentElement;d.lang=S.lang;d.dir=S.lang==='ar'?'rtl':'ltr';const th=effT();d.dataset.theme=th;
-const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th==='dark'?'#0a1128':'#f7f5f0';
+const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th==='dark'?'#0d0718':'#faf7f2';
 $('#q').placeholder=t('ph');$('#tl').innerHTML=ic('grid',20)+'<span>'+t('lib')+'</span>';$('#tl').setAttribute('aria-label',t('lib'));
 $('#ts').innerHTML=ic('sl',20)+'<span>'+t('set')+'</span>';$('#ts').setAttribute('aria-label',t('set'));
 $('#ab').innerHTML=ic('plus');$('#ab').setAttribute('aria-label',t('add'));$('#mb').setAttribute('aria-label',t('q'));

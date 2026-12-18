@@ -138,10 +138,6 @@ h3{font-size:13px;font-weight:600;color:var(--mu);margin:22px var(--s4) 7px;text
 .go:active{transform:scale(.9);transition-duration:.1s}
 /* ---- Library: search first, compact controls ---- */
 .lib-tools{display:grid;gap:10px;margin-bottom:12px}
-.lib-search{display:flex;align-items:center;gap:8px;background:var(--in);border:1px solid transparent;border-radius:var(--r-sm);padding:0 12px;color:var(--mu)}
-.lib-search:focus-within{border-color:var(--ac)}
-.lib-search input{flex:1;min-width:0;height:var(--tap);border:0;outline:0;background:none;color:var(--tx);font:inherit;font-size:16px}
-.lib-search input::placeholder{color:var(--mu)}
 .lib-row{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
 .seg{display:inline-flex;flex:none;background:var(--in);border:.5px solid var(--bd2);border-radius:var(--r-pill);padding:3px;gap:2px}
 .seg button{border:0;background:none;color:var(--mu);font-size:14px;font-weight:600;min-height:36px;padding:6px 14px;border-radius:var(--r-pill);cursor:pointer;transition:background var(--t-fast),color var(--t-fast)}
@@ -465,3 +461,95 @@ html.amb-lite #aurora i{animation:none}
 #toast button{color:#d8bfff}
 :root[data-theme=light] #toast{background:#2e1d52}
 @media(prefers-reduced-motion:reduce){#aurora i{animation:none!important}}
+
+/* ---- v21: settings, clean iOS sheet — avatar, section labels, pill rows ---- */
+.set-head{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 0 6px}
+.set-av{width:84px;height:84px;border-radius:50%;border:0;cursor:pointer;flex:none;position:relative;
+  background:repeating-radial-gradient(circle at 50% 50%,#2a1650 0 5px,#4c1d95 5px 7px,#1e1238 7px 12px,#7c3aed 12px 14px,#170d2e 14px 20px,#a78bfa 20px 22px,#241640 22px 30px,#c4a7ff 30px 32px,#2e1d52 32px 42px);
+  box-shadow:0 10px 30px rgba(76,29,149,.45),inset 0 0 0 .5px rgba(196,167,255,.35);transition:transform var(--t-med) var(--sp)}
+.set-av:active{transform:scale(.95)}
+.set-av i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.95) 0 3px,rgba(216,191,255,.55) 6px,transparent 15px)}
+:root[data-theme=light] .set-av{box-shadow:0 10px 28px rgba(109,40,217,.30),inset 0 0 0 .5px rgba(109,40,217,.25)}
+.set-name{margin-top:12px;width:min(260px,80%);background:none;border:0;outline:0;text-align:center;color:var(--tx);
+  font:700 21px/1.3 var(--font-d);padding:2px 8px;border-radius:10px}
+.set-name:focus{background:var(--in)}
+.set-name::placeholder{color:var(--mu)}
+.set-sub{color:var(--mu);font-size:13.5px;margin-top:1px}
+.set-sec{font-size:13px;font-weight:500;color:var(--mu);margin:24px 6px 8px}
+.set-rows{display:flex;flex-direction:column;gap:8px}
+.srow{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;text-align:start;
+  background:var(--surface);border:.5px solid var(--bd2);border-radius:16px;color:var(--tx);cursor:pointer;
+  font-size:16px;transition:transform var(--t-med) var(--sp),background var(--t-fast)}
+button.srow:active{transform:scale(.985);background:var(--hi)}
+.srow .sic{flex:none;display:grid;place-items:center;color:var(--tx)}
+.srow .slb{flex:1;min-width:0;font-weight:500}
+.sval{color:var(--mu);font-style:normal;font-size:15px;flex:none;white-space:nowrap}
+.srow .ch,.sli .ch{color:var(--mu);font-weight:400;flex:none}
+[dir=rtl] .srow .ch,[dir=rtl] .sli .ch{display:inline-block;transform:scaleX(-1)}
+.srow .ch.rot{transition:transform var(--t-med) var(--sp)}
+.srow.open .ch.rot{transform:rotate(90deg)}
+[dir=rtl] .srow.open .ch.rot{transform:scaleX(-1) rotate(90deg)}
+.srow.theme{cursor:default;flex-wrap:wrap}
+.seg3{display:flex;flex:none;background:var(--in);border-radius:11px;padding:3px;gap:2px}
+.seg3 button{border:0;background:none;color:var(--mu);font-size:14px;font-weight:600;padding:7px 13px;border-radius:8px;cursor:pointer;min-height:36px;transition:background var(--t-fast),color var(--t-fast)}
+.seg3 button.on{background:var(--ac2);color:#fff;box-shadow:0 2px 8px rgba(76,29,149,.35)}
+.set-exp{display:flex;flex-direction:column;gap:6px;padding:2px 0 4px;animation:setexp .3s var(--sp)}
+@keyframes setexp{from{opacity:0;transform:translateY(-6px)}}
+.sli{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:9px 16px;text-align:start;
+  background:var(--surface2);border:.5px solid var(--bd2);border-radius:14px;color:var(--tx);font-size:15.5px}
+button.sli{cursor:pointer;transition:transform var(--t-med) var(--sp),background var(--t-fast)}
+button.sli:active{transform:scale(.985);background:var(--hi)}
+.sli .sic{flex:none;display:grid;place-items:center;color:var(--mu)}
+.sli .slb{flex:1;min-width:0}
+.sli.r{color:var(--red);justify-content:center;font-weight:600}
+.sli .sel{flex:none;max-width:46%}
+.set-note{color:var(--mu);font-size:13.5px;line-height:1.55;padding:6px 8px 2px}
+@media(prefers-reduced-motion:reduce){.set-exp{animation:none}.set-av,.srow,.sli{transition:none}}
+
+/* ---- v22: neutral library (Apple Notes calm) + neutral settings surfaces.
+   Violet stays on home/wave/avatar; library & settings are black/gray. ---- */
+body[data-screen=lib],body[data-screen=set]{
+  --surface:#1c1c1e;--surface2:#232326;--in:#1c1c1e;--hi:#2c2c2e;
+  --bd:rgba(255,255,255,.16);--bd2:rgba(255,255,255,.09);
+  --tx:#f5f5f7;--mu:#98989f;--sh:#0b0b0d;--focus:#c4a7ff}
+:root[data-theme=light] body[data-screen=lib],:root[data-theme=light] body[data-screen=set]{
+  --surface:#ffffff;--surface2:#f4f1ea;--in:#efeadf;--hi:#e7e1d2;
+  --bd:rgba(60,50,30,.18);--bd2:rgba(60,50,30,.10);
+  --tx:#1c1c1e;--mu:#6e6e73;--sh:#faf8f4;--focus:#6d28d9}
+body[data-screen=lib] .sh,body[data-screen=set] .sh{box-shadow:0 -12px 44px rgba(0,0,0,.5)}
+/* centered library title + count */
+.lib-head{text-align:center;padding:2px 0 16px}
+.lib-title{font-size:30px;line-height:1.25}
+.lib-sub{color:var(--mu);font-size:14px;margin-top:2px}
+/* filter: الكل + المفضلة only, centered; quiet view/filter icons at the side */
+.lib-tools{display:grid;gap:10px;margin-bottom:8px}
+.lib-tools .lib-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.lib-seg{grid-column:2;background:var(--in);border:.5px solid var(--bd2)}
+.lib-seg button{min-width:92px;min-height:38px;font-size:15px}
+.lib-seg button.on{background:var(--hi);color:var(--ac);box-shadow:none}
+:root[data-theme=light] .lib-seg button.on{color:var(--ac2)}
+.lib-tools-side{grid-column:3;justify-self:end;display:inline-flex;gap:6px}
+.lib-ic{position:relative;width:38px;height:38px;border-radius:50%;border:.5px solid var(--bd2);background:var(--in);color:var(--mu);display:grid;place-items:center;cursor:pointer}
+.lib-ic.on{color:var(--tx);background:var(--hi)}
+.lib-ic .dot{position:absolute;top:7px;inset-inline-end:7px;width:7px;height:7px;border-radius:50%;background:var(--ac2);display:none}
+.lib-ic.active .dot{display:block}
+body[data-screen=lib] .filt-panel{background:var(--surface);border-color:var(--bd2)}
+body[data-screen=lib] .chip{background:var(--in);border-color:var(--bd2)}
+body[data-screen=lib] .chip.on{background:var(--hi);color:var(--tx)}
+/* rows: hairlines, no cards */
+#lib-body .swp{margin-bottom:0;border-radius:0}
+#lib-body .card{background:transparent;border:0;border-bottom:.5px solid var(--bd2);border-radius:0;padding:10px 2px;min-height:62px}
+#lib-body .card:active{background:var(--surface);transform:none}
+#lib-body .th{width:44px;height:44px;border-radius:10px;background:var(--in);color:var(--mu)}
+#lib-body .cb small{color:var(--mu)}
+#lib-body .favb{width:36px;height:36px;font-size:17px}
+#lib-body .tl-h{font-size:13.5px;font-weight:600;color:var(--mu);margin:20px 2px 2px}
+#lib-body .tl-h:first-child{margin-top:6px}
+#lib-body .gcard{background:var(--surface);border-color:var(--bd2)}
+#lib-body .gcard .gicon{background:var(--in);color:var(--mu)}
+#lib-body .emp{background:var(--surface);border-color:var(--bd2)}
+/* settings: neutral pills, avatar rings keep violet */
+body[data-screen=set] .srow,body[data-screen=set] .sli{border-color:var(--bd2)}
+body[data-screen=set] .seg3{background:var(--in)}
+body[data-screen=set] .seg3 button.on{background:var(--hi);color:var(--tx);box-shadow:none}
+@media(max-width:380px){.lib-seg button{min-width:78px;padding-inline:10px}}
