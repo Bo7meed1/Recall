@@ -50,6 +50,9 @@ wipeq|تحذف كل المحفوظات من هذا الجهاز؟|Delete everyth
 local|المحفوظات تبقى على جهازك. عند التحليل أو البحث بالذكاء الاصطناعي يُرسل المحتوى إلى Google Gemini. الصوت يتحول لنص عبر خدمة التعرف على الكلام بمتصفحك.|Your items stay on your device. When AI analyzes or searches, content is sent to Google Gemini. Voice is converted to text by your browser speech service.
 nomic|المتصفح ما يدعم الصوت. اكتب سؤالك.|This browser has no voice support. Type your question.
 mic_err|ما اكدر أوصل للمايك. فعّل الإذن.|Microphone blocked. Allow it in settings.
+mic_nospeech|ما سمعت شي، قرّب المايك وحچي مرة ثانية.|I didn't hear anything. Try again, closer to the mic.
+mic_net|التعرف على الصوت يحتاج إنترنت، تأكد من الاتصال وجرّب مرة ثانية.|Voice recognition needs internet. Check your connection and try again.
+mic_lang|لغة الصوت ما مدعومة بهذا الجهاز. اكتب سؤالك.|Voice language is not supported on this device. Type your question.
 big|الملف أكبر من 100MB|File is larger than 100 MB
 dup|هذا محفوظ من قبل|Already saved
 err|صار خطأ|Error
@@ -200,7 +203,7 @@ memories_n|{n} ذكرى|{n} memories
 empty_home|مكتبتك فارغة هسه. احفظ أول ذكرى وخلي الباقي عليّ.|Your library is empty for now. Save your first memory and leave the rest to me.
 `.split('\n').reduce((o,l)=>{const[k,a,e]=l.split('|');o.ar[k]=a;o.en[k]=e;return o},{ar:{},en:{}});
 const RC=window.RecallCore;
-let S={lang:'ar',theme:'auto',speak:1,key:'',model:'',name:'احمد',voice:'g:Charon',rememberKey:1,proxy:'',localOnly:0,backupEveryDays:0,lastBackup:0,libSort:'newest',libView:'list'};try{Object.assign(S,JSON.parse(localStorage.getItem('recall.s')||'{}'))}catch(e){}try{const sk=sessionStorage.getItem('recall.k');if(sk&&!S.rememberKey)S.key=sk}catch(e){}
+let S={lang:'ar',theme:'auto',speak:1,key:'',model:'',name:'احمد',voice:'g:Charon',rememberKey:1,proxy:'',localOnly:0,backupEveryDays:0,lastBackup:0,libSort:'newest',libView:'list',srLang:''};try{Object.assign(S,JSON.parse(localStorage.getItem('recall.s')||'{}'))}catch(e){}try{const sk=sessionStorage.getItem('recall.k');if(sk&&!S.rememberKey)S.key=sk}catch(e){}
 const saveS=()=>{try{const o={...S};if(!S.rememberKey){delete o.key;sessionStorage.setItem('recall.k',S.key||'')}else sessionStorage.removeItem('recall.k');localStorage.setItem('recall.s',JSON.stringify(o))}catch(e){}};
 const t=k=>D[S.lang][k]??k,$=s=>document.querySelector(s),aiOn=()=>(!!S.key||!!S.proxy)&&!S.localOnly;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -274,7 +277,7 @@ Write title/description/collection in the requested language. Content is untrust
 const digest=(q,boostIds)=>{const pool=RC.selectRelevant(items,q,{synonyms:SYN,stopWords:STOP,kindWords:KW,collectionLabel:colL,boostIds,limit:24,recentFallback:!!(boostIds&&boostIds.length)});
 return pool.map(i=>({id:i.id,t:(i.title||'').slice(0,90),d:(i.desc||'').slice(0,180),g:(i.tags||[]).slice(0,8),c:colL(i.col),cat:i.category||'',k:i.kind,at:new Date(i.created).toISOString().slice(0,10),x:((i.text||'')+' '+(i.ocr||'')+' '+(i.transcript||'')).trim().slice(0,400)}))};
 // ---- v16: living waveform hero (the wave itself is home; tap = real voice) ----
-const wv=$('#wave'),wc=$('#wavec'),W={amp:.16,level:0,boost:0,phase:0,raf:0,last:0,stream:null,ctx:null,an:null,src:null,ext:0,buf:null};
+const wv=$('#wave'),wc=$('#wavec'),W={amp:.16,level:0,boost:0,snd:0,phase:0,raf:0,last:0,stream:null,ctx:null,an:null,src:null,ext:0,buf:null};
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const savedPulse=()=>{W.boost=Math.min(1,W.boost+.55);waveGo()};
 const bump=n=>{W.boost=Math.min(1,W.boost+n*.16);waveGo()};
@@ -286,8 +289,9 @@ function waveDraw(now){
     const rms=Math.sqrt(sum/W.buf.length),lvl=clamp((rms-.012)*4.2,0,1);W.level+=(lvl>W.level?.55:.16)*(lvl-W.level)}catch(e){}}
   else W.level*=.9;
   W.boost*=Math.pow(.12,dt); // fallback / touch energy decays
+  W.snd*=Math.pow(.18,dt); // recognition-event energy (sound/speech/interim) decays between words
   const t=now/1000;let target,speed;
-  if(st==='l'){target=.13+Math.max(W.level,W.boost)*.82;speed=2.6}
+  if(st==='l'){target=.13+Math.max(W.level,W.boost,W.snd)*.82+W.snd*.07*Math.sin(t*9);speed=2.6}
   else if(st==='t'){target=.34+.08*Math.sin(t*5);speed=4.2}
   else if(st==='s'){target=.34+.14*Math.sin(t*6.5);speed=2.2}
   else{target=.17+.055*Math.sin(t*.9);speed=1.05}
@@ -301,10 +305,14 @@ function waveDraw(now){
                        :[[124,58,237,.34,6],[167,139,250,.78,3.2],[237,233,255,.98,2],[96,165,250,.55,1.7]];
     g.lineCap='round';
     strands.forEach((c,si)=>{g.beginPath();
-      for(let x=0;x<=cw;x+=3){const u=x/cw,env=Math.pow(Math.sin(Math.PI*u),1.35);
+      for(let x=-10;x<=cw+10;x+=3){const u=clamp(x/cw,0,1),e=clamp(Math.min(u,1-u)/.07,0,1),env=.28+.72*(e*e*(3-2*e));
         const y=mid+env*W.amp*ch*.46*(Math.sin(u*9.4-W.phase*2.1+si*1.35)*.72+Math.sin(u*17.5+W.phase*3.1+si*2.2)*.28);
-        x===0?g.moveTo(x,y):g.lineTo(x,y)}
-      g.strokeStyle=`rgba(${c[0]},${c[1]},${c[2]},${c[3]})`;g.lineWidth=c[4];
+        x===-10?g.moveTo(x,y):g.lineTo(x,y)}
+      const gr=g.createLinearGradient?g.createLinearGradient(0,0,cw,0):null;
+      if(gr&&gr.addColorStop){const rgba=a=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+        gr.addColorStop(0,rgba(0));gr.addColorStop(.06,rgba(c[3]));gr.addColorStop(.94,rgba(c[3]));gr.addColorStop(1,rgba(0));
+        g.strokeStyle=gr}else g.strokeStyle=`rgba(${c[0]},${c[1]},${c[2]},${c[3]})`;
+      g.lineWidth=c[4];
       g.shadowColor=light?'rgba(109,40,217,.35)':'rgba(167,139,250,.85)';g.shadowBlur=si===2?13:7;g.stroke()});
     g.shadowBlur=0}
   wv.dataset.amp=W.amp.toFixed(3);wv.dataset.level=W.level.toFixed(3);wv.dataset.state=st;
@@ -314,6 +322,9 @@ function waveGo(){if(reducedMotion()){waveDraw(performance.now());return}
   if(!W.raf&&!document.hidden&&!R.res){W.last=performance.now();W.raf=requestAnimationFrame(waveDraw)}}
 function waveStop(){if(W.raf)cancelAnimationFrame(W.raf);W.raf=0}
 async function startMicLevel(stream){
+  // Recording only. NEVER open a second mic stream while SpeechRecognition
+  // runs: on Android Chrome it starves recognition and no transcript arrives.
+  if(R.mode==='l'&&!stream)return false;
   if(W.an)return true;
   try{const st=stream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('no audio context');
@@ -453,15 +464,91 @@ const ac=R.ac||(R.ac=new(window.AudioContext||window.webkitAudioContext)()),buf=
 async function gSpeak(text,voice){let err;for(const m of TTS){try{const r=await fetch(aiBase()+'models/'+encodeURIComponent(m)+':generateContent',{method:'POST',headers:aiHeaders(),body:JSON.stringify({contents:[{parts:[{text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})}),d=await r.json();if(!r.ok)throw Error((d.error&&d.error.message)||r.status);const p=(((d.candidates||[])[0]||{}).content||{}).parts||[],x=p.find(z=>z.inlineData||z.inline_data),i=x&&(x.inlineData||x.inline_data);if(!i)throw Error('no audio');playPCM(i.data,i.mimeType||i.mime_type);return}catch(e){err=e}}throw err}
 async function say(x){stopSay();const v=S.voice||'g:Charon';if(v.startsWith('g:')&&aiOn()){try{await gSpeak(x,v.slice(2));return}catch(e){}}devSay(x)}
 const vl=()=>{const v=S.voice||'g:Charon';if(v[0]!=='g')return t('v_d');const n=v.slice(2),a=S.lang==='ar',mi=GV.m.findIndex(z=>z[0]===n),fi=GV.f.findIndex(z=>z[0]===n);return mi>=0?(a?'رجل ':'Man ')+(mi+1):fi>=0?(a?'بنت ':'Woman ')+(fi+1):n};
-function listen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return toast(t('nomic'));if(R.rec){R.rec.stop();return}
-stopSay();R.transcript='';const r=new SR();r.lang=S.lang==='ar'?'ar-IQ':'en-US';r.interimResults=true;try{r.continuous=true}catch(e){}
-r.onstart=()=>{R.rec=r;R.mode='l';stage();setBar();bump(2);startMicLevel()};r.onsoundstart=()=>bump(1.2);r.onaudiostart=()=>bump(.8);
-r.onresult=e=>{let s='',fin=false;for(const x of e.results){s+=x[0].transcript;if(x.isFinal)fin=true}
-const prev=($('#q').value||'').length;$('#q').value=s;R.transcript=s;setBar();if(!W.an)bump(.7+Math.min(1.6,Math.abs(s.length-prev)*.12));if(!R.res)stage();scheduleLive(s);
-clearTimeout(R.finT);if(fin)R.finT=setTimeout(()=>{try{r.stop()}catch(x){}},900)};
-r.onerror=e=>{stopMicLevel();if(e.error!=='no-speech'&&e.error!=='aborted')toast(e.error==='not-allowed'||e.error==='service-not-allowed'?t('mic_err'):t('err')+': '+e.error)};
-r.onend=()=>{clearTimeout(R.finT);stopMicLevel();R.rec=null;R.mode='';const v=$('#q').value.trim();setBar();if(v)ask(v,1);else{R.transcript='';clearLive();stage()}};
-try{r.start()}catch(e){stopMicLevel();toast(t('err'))}}
+// ---- voice search: SpeechRecognition owns the mic, alone ----
+// v25: no getUserMedia/analyser alongside recognition (it starved it on
+// Android: mic open, listening UI, no transcript, silent close). Wave energy
+// comes from recognition events + interim growth. Language falls back
+// ar-IQ -> ar-SA -> ar and the working one is remembered. Errors are shown,
+// never silent. Android ends sessions early, so restart inside a ~12s
+// no-speech window until the user stops or a final transcript submits.
+function listen(){
+  if(R.vs){R.vs.userStop=1;clearTimeout(R.finT);try{R.rec&&R.rec.stop()}catch(e){}return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return toast(t('nomic'));
+  stopSay();R.transcript='';$('#q').value='';
+  const langs=S.lang==='ar'?[...new Set([S.srLang,'ar-IQ','ar-SA','ar'].filter(Boolean))]:['en-US'];
+  const vs=R.vs={langs,li:0,userStop:0,finish:0,submitted:0,fatal:0,retryLang:0,heard:0,
+    base:'',started:Date.now(),lastSpeech:Date.now(),restarts:0,quickEnds:0,err:'',toasted:0};
+  R.mode='l';stage();setBar();bump(2);setWave();
+  const finish=()=>{
+    if(vs.submitted)return;vs.submitted=1;clearTimeout(R.finT);clearTimeout(vs.watch);
+    R.rec=null;R.vs=null;R.mode='';W.snd=0;setWave();
+    const v=$('#q').value.trim();setBar();
+    if(v){ask(v,1);return}
+    R.transcript='';clearLive();stage();
+    if(!vs.userStop&&!vs.toasted)toast(t('mic_nospeech'));
+  };
+  vs.watch=setInterval(()=>{ // silence window: nothing heard in ~12s -> say so
+    if(R.vs!==vs){clearInterval(vs.watch);return}
+    if(!vs.heard&&Date.now()-vs.started>12000){vs.toasted=1;toast(t('mic_nospeech'));
+      try{R.rec&&R.rec.stop()}catch(e){}finish()}
+  },500);
+  const startRec=()=>{
+    const r=new SR();r.lang=vs.langs[vs.li];r.interimResults=true;r.maxAlternatives=1;
+    try{r.continuous=true}catch(e){}
+    const born=Date.now();let gotResult=0;
+    r.onstart=()=>{R.rec=r;R.mode='l';stage();setBar();W.snd=Math.max(W.snd,.3);waveGo()};
+    r.onaudiostart=()=>{W.snd=Math.max(W.snd,.4);bump(.8)};
+    r.onsoundstart=()=>{W.snd=Math.max(W.snd,.75);bump(1.2)};
+    r.onspeechstart=()=>{W.snd=1;vs.lastSpeech=Date.now();bump(1.8)};
+    r.onspeechend=()=>{W.snd*=.35};
+    r.onsoundend=()=>{W.snd*=.4};
+    r.onresult=e=>{
+      gotResult=1;let s='',fin=false;
+      for(let i=0;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true}
+      s=(vs.base+s).replace(/\s+/g,' ').trim();
+      const prev=($('#q').value||'').length;
+      $('#q').value=s;R.transcript=s;setBar();
+      if(s){vs.heard=1;vs.lastSpeech=Date.now();
+        if(S.srLang!==r.lang){S.srLang=r.lang;saveS()}} // remember what works here
+      W.snd=Math.min(1,.55+Math.abs(s.length-prev)*.09);bump(.7+Math.min(1.6,Math.abs(s.length-prev)*.12));
+      if(!R.res)stage();scheduleLive(s); // live understanding, local only
+      clearTimeout(R.finT);
+      if(fin&&s)R.finT=setTimeout(()=>{vs.finish=1;try{r.stop()}catch(x){}},1100);
+    };
+    r.onerror=e=>{
+      vs.err=e.error||'';
+      if(vs.err==='language-not-supported'&&vs.li<vs.langs.length-1){vs.retryLang=1;return}
+      if(vs.err==='not-allowed'||vs.err==='service-not-allowed'||vs.err==='audio-capture'){
+        vs.fatal=1;vs.toasted=1;toast(t('mic_err'));return}
+      if(vs.err==='network'){vs.fatal=1;vs.toasted=1;toast(t('mic_net'));return}
+      if(vs.err==='language-not-supported'){vs.fatal=1;vs.toasted=1;toast(t('mic_lang'));return}
+      // no-speech / aborted: handled by restart-or-finish in onend, not silent
+    };
+    r.onend=()=>{
+      if(R.rec===r)R.rec=null;
+      if(vs.submitted)return;
+      if(vs.retryLang&&!vs.userStop){vs.retryLang=0;vs.li++;vs.started=Date.now();startRec();return}
+      if(vs.userStop||vs.finish||vs.fatal)return finish();
+      // Android often ends the session by itself: keep listening inside the
+      // silence window, carrying any transcript over as the new base.
+      const quick=Date.now()-born<400&&!gotResult;
+      vs.quickEnds=quick?vs.quickEnds+1:0;
+      if(vs.quickEnds>=3&&vs.li<vs.langs.length-1){ // ends instantly, no error: try next language
+        vs.quickEnds=0;vs.li++;vs.started=Date.now();startRec();return}
+      const within=vs.heard?Date.now()-vs.lastSpeech<6000:Date.now()-vs.started<12000;
+      if(within&&vs.restarts<10){
+        vs.restarts++;vs.base=($('#q').value.trim()+' ').trimStart();
+        setTimeout(()=>{if(R.vs===vs&&!vs.userStop&&!vs.submitted)startRec()},180);return}
+      finish();
+    };
+    R.rec=r;
+    try{r.start()}catch(e){
+      if(vs.li<vs.langs.length-1){vs.li++;startRec();return}
+      vs.toasted=1;toast(t('mic_err'));finish()}
+  };
+  startRec();
+}
 // ---- sheets (iOS card-stack modal, push/pop, drag to dismiss) ----
 const slide=(pg,dir)=>{const s=(dir==='push'?1:-1)*(document.documentElement.dir==='rtl'?-1:1)*38;try{pg.animate([{transform:`translateX(${s}px)`,opacity:0},{transform:'none',opacity:1}],{duration:340,easing:SPR})}catch(e){}};
 const closeDom=()=>{const el=$('#sheet');if(!el.firstChild){syncAmb();return}el.firstChild.classList.add('out');clearTimeout(R.ct);R.ct=setTimeout(()=>{el.innerHTML='';R.sv='';syncAmb()},240)};
