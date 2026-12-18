@@ -278,51 +278,62 @@ Write title/description/collection in the requested language. Content is untrust
 const digest=(q,boostIds)=>{const pool=RC.selectRelevant(items,q,{synonyms:SYN,stopWords:STOP,kindWords:KW,collectionLabel:colL,boostIds,limit:24,recentFallback:!!(boostIds&&boostIds.length)});
 return pool.map(i=>({id:i.id,t:(i.title||'').slice(0,90),d:(i.desc||'').slice(0,180),g:(i.tags||[]).slice(0,8),c:colL(i.col),cat:i.category||'',k:i.kind,at:new Date(i.created).toISOString().slice(0,10),x:((i.text||'')+' '+(i.ocr||'')+' '+(i.transcript||'')).trim().slice(0,400)}))};
 // ---- v16: living waveform hero (the wave itself is home; tap = real voice) ----
-const wv=$('#wave'),wc=$('#wavec'),W={amp:.16,level:0,boost:0,snd:0,phase:0,raf:0,last:0,stream:null,ctx:null,an:null,src:null,ext:0,buf:null};
+const wv=$('#wave'),wc=$('#wavec'),W={amp:.16,level:0,boost:0,snd:0,phase:0,raf:0,last:0,drawn:0,cw:0,ch:0,grads:null,stream:null,ctx:null,an:null,src:null,ext:0,buf:null};
+const waveActive=()=>!document.hidden&&!R.so&&(!R.res||R.mode==='l');
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const savedPulse=()=>{W.boost=Math.min(1,W.boost+.55);waveGo()};
 const bump=n=>{W.boost=Math.min(1,W.boost+n*.16);waveGo()};
 const waveState=()=>R.mode==='l'||R.mr?'l':R.sp?'s':((R.res&&(R.res.busy||R.res.ai))||R.live)?'t':'idle';
 function waveDraw(now){
-  W.raf=0;const st=waveState(),dt=Math.min(.05,(now-W.last)/1000||.016);W.last=now;
-  // real microphone level (local analysis only, never uploaded/recorded here)
+  W.raf=0;if(!waveActive())return;
+  const st=waveState();
+  // Idle breathing is slow: 30fps is visually identical, half the canvas work.
+  // Listening/thinking/speaking stay at full frame rate for voice reaction.
+  if(st==='idle'&&now-W.drawn<32&&!reducedMotion()){W.raf=requestAnimationFrame(waveDraw);return}
+  W.drawn=now;
+  const dt=Math.min(.05,(now-W.last)/1000||.016);W.last=now;
   if(W.an&&W.buf){try{W.an.getByteTimeDomainData(W.buf);let sum=0;for(let i=0;i<W.buf.length;i++){const v=(W.buf[i]-128)/128;sum+=v*v}
     const rms=Math.sqrt(sum/W.buf.length),lvl=clamp((rms-.012)*4.2,0,1);W.level+=(lvl>W.level?.55:.16)*(lvl-W.level)}catch(e){}}
   else W.level*=.9;
-  W.boost*=Math.pow(.12,dt); // fallback / touch energy decays
-  W.snd*=Math.pow(.18,dt); // recognition-event energy (sound/speech/interim) decays between words
+  W.boost*=Math.pow(.12,dt);
+  W.snd*=Math.pow(.18,dt);
   const t=now/1000;let target,speed;
   if(st==='l'){target=.13+Math.max(W.level,W.boost,W.snd)*.82+W.snd*.07*Math.sin(t*9);speed=2.6}
   else if(st==='t'){target=.34+.08*Math.sin(t*5);speed=4.2}
   else if(st==='s'){target=.34+.14*Math.sin(t*6.5);speed=2.2}
   else{target=.17+.055*Math.sin(t*.9);speed=1.05}
   W.amp+=(target-W.amp)*Math.min(1,dt*(st==='l'?14:5));W.phase+=dt*speed;
-  const dpr=Math.min(2,window.devicePixelRatio||1),cw=wv.clientWidth||320,ch=wv.clientHeight||150;
-  if(wc.width!==Math.round(cw*dpr)||wc.height!==Math.round(ch*dpr)){wc.width=Math.round(cw*dpr);wc.height=Math.round(ch*dpr)}
+  // Cached size (ResizeObserver) — no layout read per frame. DPR capped 1.5:
+  // strands are soft/glowing, so this is invisible but ~44% fewer pixels.
+  const cw=W.cw||wv.clientWidth||320,ch=W.ch||wv.clientHeight||150;
+  const dpr=Math.min(1.5,window.devicePixelRatio||1);
+  if(wc.width!==Math.round(cw*dpr)||wc.height!==Math.round(ch*dpr)){wc.width=Math.round(cw*dpr);wc.height=Math.round(ch*dpr);W.grads=null}
   const g=wc.getContext&&wc.getContext('2d');
   if(g){g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);
     const light=document.documentElement.dataset.theme==='light',mid=ch/2;
     const strands=light?[[4,102,200,.32,5.5],[61,139,253,.8,3],[0,40,85,.95,2],[3,83,164,.55,1.6]]
                        :[[4,102,200,.38,6],[61,139,253,.85,3.2],[234,244,255,.98,2],[125,185,245,.60,1.7]];
+    if(!W.grads||W.grads.light!==light||W.grads.cw!==cw){W.grads={light,cw,list:strands.map(c=>{
+      if(!g.createLinearGradient)return null;const gr=g.createLinearGradient(0,0,cw,0);
+      if(!gr.addColorStop)return null;const rgba=a=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+      gr.addColorStop(0,rgba(c[3]*.65));gr.addColorStop(.05,rgba(c[3]));gr.addColorStop(.95,rgba(c[3]));gr.addColorStop(1,rgba(c[3]*.65));return gr})}}
     g.lineCap='round';
+    // No shadowBlur (the single most expensive canvas op here): the wide
+    // low-alpha outer strand + CSS radial glow already give the halo.
     strands.forEach((c,si)=>{g.beginPath();
-      // Strong center envelope: strands converge to a thin thread at both
-      // device edges (near-zero amplitude), movement concentrated center.
-      for(let x=-10;x<=cw+10;x+=3){const u=clamp(x/cw,0,1),env=Math.pow(Math.sin(Math.PI*u),1.6);
+      for(let x=-10;x<=cw+10;x+=4){const u=clamp(x/cw,0,1),env=Math.pow(Math.sin(Math.PI*u),1.6);
         const y=mid+env*W.amp*ch*.46*(Math.sin(u*9.4-W.phase*2.1+si*1.35)*.72+Math.sin(u*17.5+W.phase*3.1+si*2.2)*.28);
         x===-10?g.moveTo(x,y):g.lineTo(x,y)}
-      const gr=g.createLinearGradient?g.createLinearGradient(0,0,cw,0):null;
-      if(gr&&gr.addColorStop){const rgba=a=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
-        gr.addColorStop(0,rgba(c[3]*.65));gr.addColorStop(.05,rgba(c[3]));gr.addColorStop(.95,rgba(c[3]));gr.addColorStop(1,rgba(c[3]*.65));
-        g.strokeStyle=gr}else g.strokeStyle=`rgba(${c[0]},${c[1]},${c[2]},${c[3]})`;
-      g.lineWidth=c[4];
-      g.shadowColor=light?'rgba(4,102,200,.35)':'rgba(61,139,253,.85)';g.shadowBlur=si===2?13:7;g.stroke()});
-    g.shadowBlur=0}
-  wv.dataset.amp=W.amp.toFixed(3);wv.dataset.level=W.level.toFixed(3);wv.dataset.state=st;
-  if(!document.hidden&&(!R.res||R.mode==='l')&&!reducedMotion())W.raf=requestAnimationFrame(waveDraw);
+      g.strokeStyle=W.grads.list[si]||`rgba(${c[0]},${c[1]},${c[2]},${c[3]})`;
+      g.lineWidth=c[4];g.stroke()})}
+  const ampS=W.amp.toFixed(3);if(wv.dataset.amp!==ampS)wv.dataset.amp=ampS;
+  const lvlS=W.level.toFixed(3);if(wv.dataset.level!==lvlS)wv.dataset.level=lvlS;
+  if(wv.dataset.state!==st)wv.dataset.state=st;
+  if(waveActive()&&!reducedMotion())W.raf=requestAnimationFrame(waveDraw);
 }
-function waveGo(){if(reducedMotion()){waveDraw(performance.now());return}
-  if(!W.raf&&!document.hidden&&(!R.res||R.mode==='l')){W.last=performance.now();W.raf=requestAnimationFrame(waveDraw)}}
+function waveGo(){if(!waveActive()){waveStop();return}
+  if(reducedMotion()){W.drawn=0;waveDraw(performance.now());return}
+  if(!W.raf){W.last=performance.now();W.raf=requestAnimationFrame(waveDraw)}}
 function waveStop(){if(W.raf)cancelAnimationFrame(W.raf);W.raf=0}
 async function startMicLevel(stream){
   // Recording only. NEVER open a second mic stream while SpeechRecognition
@@ -354,12 +365,16 @@ addEventListener('resize',()=>waveGo());
 addEventListener('orientationchange',()=>waveGo());
 // Canvas backing store is sized from clientWidth*DPR on every draw; observe
 // the button so rotation / layout changes redraw at the exact new width.
-if(window.ResizeObserver)try{new ResizeObserver(()=>waveGo()).observe(wv)}catch(e){}
+if(window.ResizeObserver)try{new ResizeObserver(es=>{const r=es[0]&&es[0].contentRect;if(r){W.cw=r.width;W.ch=r.height;W.grads=null}waveGo()}).observe(wv)}catch(e){}
 // ---- views ----
-function setWave(){const st=waveState();wv.className='wave '+st;wv.dataset.state=st;if(R.res&&R.mode!=='l')waveStop();else waveGo();syncAmb();if(typeof syncWelcome==='function')try{syncWelcome()}catch(e){}}
+function setWave(){const st=waveState();const cls='wave '+st;if(wv.className!==cls)wv.className=cls;if(wv.dataset.state!==st)wv.dataset.state=st;if(!waveActive())waveStop();else waveGo();syncAmb();if(typeof syncWelcome==='function')try{syncWelcome()}catch(e){}}
 const setOrb=setWave;
-function syncAmb(){const b=document.body;if(!b)return;b.dataset.screen=R.sv||(R.res||R.chat.length?'res':'home');b.classList.toggle('listening',R.mode==='l');b.dataset.amb=R.mode==='l'?'l':(R.res&&(R.res.busy||R.res.ai))?'t':R.sp?'s':'idle';const h=new Date().getHours();b.dataset.tod=h>=5&&h<12?'morning':h>=17&&h<20?'evening':h>=20||h<5?'night':'day'}
-const card=it=>`<div class=card data-a=open data-v=${it.id}><div class=th>${it.thumb?`<img src="${it.thumb}" alt="" loading=lazy decoding=async>`:ic(KI[it.kind]||'note',22)}</div><div class=cb><b>${esc(it.title)}</b><small>${fd(it.created)}${it.status==='busy'?' · '+t('busy'):it.status==='failed'?' · '+t('failed'):''}</small></div><button class="favb${it.fav?' on':''}" data-a=cardfav data-v=${it.id} aria-label="${t('fav')}">${it.fav?'★':'☆'}</button></div>`;
+function syncAmb(){const b=document.body;if(!b)return;const scr=R.sv||(R.res||R.chat.length?'res':'home');if(b.dataset.screen!==scr)b.dataset.screen=scr;
+const lis=R.mode==='l';if(b.classList.contains('listening')!==lis)b.classList.toggle('listening',lis);
+const amb=R.mode==='l'?'l':(R.res&&(R.res.busy||R.res.ai))?'t':R.sp?'s':'idle';if(b.dataset.amb!==amb)b.dataset.amb=amb;
+const h=new Date().getHours(),tod=h>=5&&h<12?'morning':h>=17&&h<20?'evening':h>=20||h<5?'night':'day';if(b.dataset.tod!==tod)b.dataset.tod=tod;
+b.classList.toggle('sheet-open',!!R.so)}
+const card=it=>`<div class=card data-a=open data-v=${it.id}><div class=th>${it.thumb?`<img src="${it.thumb}" alt="" loading=lazy decoding=async fetchpriority=low>`:ic(KI[it.kind]||'note',22)}</div><div class=cb><b>${esc(it.title)}</b><small>${fd(it.created)}${it.status==='busy'?' · '+t('busy'):it.status==='failed'?' · '+t('failed'):''}</small></div><button class="favb${it.fav?' on':''}" data-a=cardfav data-v=${it.id} aria-label="${t('fav')}">${it.fav?'★':'☆'}</button></div>`;
 const libCard=it=>`<div class=swp data-id=${it.id}><button class=dl data-a=swdel data-v=${it.id}>${t('del')}</button>${card(it)}</div>`;
 // ---- direct results: the requested thing first, no repetition ----
 const dedupeAnswer=a=>{const seen=new Set(),out=[];
@@ -389,15 +404,15 @@ const act=v.type==='phone'?`<a class="btn sm" href="tel:${esc(v.value)}">${t('ca
 :v.type==='email'?`<a class="btn sm" href="mailto:${esc(v.value)}">${t('open')}</a>`:'';
 return `<div class=val><div class=val-v dir=ltr>${esc(v.value)}</div><div class=val-a>${act}<button class="btn sm g" data-a=copyv data-v="${esc(v.value)}">${t('copy')}</button></div></div>`};
 const heroHtml=it=>`<figure class=hero data-a=open data-v=${it.id}><img decoding=async src="${it.thumb}" alt="${esc(it.title)}"><figcaption><b>${esc(it.title)}</b><small>${fd(it.created)}</small></figcaption></figure>`;
-const srcRow=it=>`<button class=src-row data-a=open data-v=${it.id}><span class=src-th>${it.thumb?`<img src="${it.thumb}" alt="" loading=lazy decoding=async>`:ic(KI[it.kind]||'note',20)}</span><span class=src-tx><b>${esc(it.title)}</b><small>${fd(it.created)}</small></span></button>`;
+const srcRow=it=>`<button class=src-row data-a=open data-v=${it.id}><span class=src-th>${it.thumb?`<img src="${it.thumb}" alt="" loading=lazy decoding=async fetchpriority=low>`:ic(KI[it.kind]||'note',20)}</span><span class=src-tx><b>${esc(it.title)}</b><small>${fd(it.created)}</small></span></button>`;
 const greet=()=>{const h=new Date().getHours();return t(h>=5&&h<12?'g_morning':h>=17&&h<23?'g_evening':'g_night')};
 // Welcome (greeting + question) belongs ONLY to pristine idle home: empty input,
 // not listening/recording/speaking, no live preview/offer, no results/conversation.
 const pristine=()=>!R.res&&!R.chat.length&&R.mode!=='l'&&!R.mr&&!R.sp&&!R.live&&!R.offer&&!R.transcript&&!R.typing&&!($('#q')&&$('#q').value.trim());
 function syncHome(){const on=!!R.typing&&!R.res&&R.mode!=='l';const a=$('#app');if(a)a.classList.toggle('typing',on);document.body.classList.toggle('typing',on)}
 function syncWelcome(){syncHome();const w=$('#welcome');if(!w)return;const show=pristine();
-$('#greet').textContent=greet()+(S.name?(S.lang==='ar'?'، ':', ')+S.name:'');
-$('#wq').textContent=t('q');
+const gt=greet()+(S.name?(S.lang==='ar'?'، ':', ')+S.name:'');if($('#greet').textContent!==gt)$('#greet').textContent=gt;
+if($('#wq').textContent!==t('q'))$('#wq').textContent=t('q');
 w.classList.toggle('hide',!show);w.setAttribute('aria-hidden',show?'false':'true');
 $('#stage').classList.toggle('active',!show&&!R.res)}
 function stage(){const r=R.mode==='l'?null:R.res;$('#stage').className=r||(R.chat.length&&R.mode!=='l')?'r':'i';
@@ -418,7 +433,7 @@ ${!r.items.length&&!answer?(r.ai?`<p class=mu>${t('think')}</p>`:`<div class=emp
 ${rest.length?`<div class=src-label>${t('sources')}</div><div class=src-list>${rest.map(srcRow).join('')}</div>`:''}
 ${r.note?`<p class="mu res-note">${esc(r.note)}</p>`:''}
 ${r.done?`<div class=follow><button class="chip sm" data-a=follow data-v=1>${t('follow1')}</button><button class="chip sm" data-a=follow data-v=2>${t('follow2')}</button><button class="chip sm" data-a=newchat>${t('new_search')}</button></div>`:''}`}
-function setBar(){const v=$('#q').value.trim(),m=$('#mb');m.innerHTML=ic(R.mode==='l'?'stop':v?'send':'wave');m.classList.toggle('flip',!!v&&R.mode!=='l')}
+function setBar(){const v=$('#q').value.trim(),m=$('#mb'),k=R.mode==='l'?'stop':v?'send':'wave';if(m.dataset.ic!==k){m.dataset.ic=k;m.innerHTML=ic(k)}m.classList.toggle('flip',!!v&&R.mode!=='l')}
 // ---- search: instant local + AI refinement ----
 // ---- live understanding: LOCAL prefetch while typing/speaking, zero AI ----
 function liveHtml(){const L=R.live;if(!L)return'';
@@ -566,22 +581,23 @@ function listen(){
 }
 // ---- sheets (iOS card-stack modal, push/pop, drag to dismiss) ----
 const slide=(pg,dir)=>{const s=(dir==='push'?1:-1)*(document.documentElement.dir==='rtl'?-1:1)*38;try{pg.animate([{transform:`translateX(${s}px)`,opacity:0},{transform:'none',opacity:1}],{duration:340,easing:SPR})}catch(e){}};
-const closeDom=()=>{const el=$('#sheet');if(!el.firstChild){syncAmb();return}el.firstChild.classList.add('out');clearTimeout(R.ct);R.ct=setTimeout(()=>{el.innerHTML='';R.sv='';syncAmb()},240)};
+const closeDom=()=>{const el=$('#sheet');if(!el.firstChild){syncAmb();waveGo();return}el.firstChild.classList.add('out');clearTimeout(R.ct);R.ct=setTimeout(()=>{el.innerHTML='';R.sv='';syncAmb();waveGo()},240)};
 const sheet=(h,keep,dir)=>{const el=$('#sheet');
 if(!h){if(R.so){R.so=0;$('#app').classList.remove('under');if(history.state&&history.state.s){R.pb=1;try{history.back()}catch(e){R.pb=0}}}closeDom();return}
-if(!R.so){R.so=1;$('#app').classList.add('under');try{history.pushState({s:1},'')}catch(e){}}
+if(!R.so){R.so=1;waveStop();$('#app').classList.add('under');try{history.pushState({s:1},'')}catch(e){}}
 clearTimeout(R.ct);
 if(el.firstChild){el.firstChild.classList.remove('out');const sh=el.querySelector('.sh'),pg=el.querySelector('.pg');pg.innerHTML=h;if(!keep)sh.scrollTop=0;sh.classList.toggle('sc',sh.scrollTop>34);if(dir)slide(pg,dir)}
-else{el.innerHTML=`<div class=bg data-a=bg><div class=sh><div class=pg>${h}</div></div></div>`;el.querySelector('.sh').onscroll=e=>e.target.classList.toggle('sc',e.target.scrollTop>34)}syncAmb()};
+else{el.innerHTML=`<div class=bg data-a=bg><div class=scrim></div><div class=sh><div class=pg>${h}</div></div></div>`;
+const shEl=el.querySelector('.sh');let scRaf=0;shEl.onscroll=()=>{if(scRaf)return;scRaf=requestAnimationFrame(()=>{scRaf=0;const on=shEl.scrollTop>34;if(shEl.classList.contains('sc')!==on)shEl.classList.toggle('sc',on)})}}syncAmb()};
 const xb=`<button class="ib navbtn closebtn" data-a=x aria-label=close>${ic('x',20)}</button>`;
 const bk=a=>`<button class="ib bk navbtn backbtn" data-a=${a} data-pop=1 aria-label=back>${ic('back',20)}</button>`;
 const nav=(title,left)=>`<div class=nb>${left||'<span class=sp></span>'}<b class="nt on">${esc(title)}</b>${xb}</div>`;
 function toast(m,o={}){const e=$('#toast');e.innerHTML=`${o.ok?'<span class=tok>✓</span>':''}<span>${esc(m)}</span>${o.undo?`<button data-a=undo>${t('undo')}</button>`:''}`;e.className='show'+(o.undo?' u':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',o.undo?5000:2600)}
-function actSheet(title,btns){R.asb=btns;$('#asw').innerHTML=`<div class=asb data-a=asx><div class=as><div class=asg>${title?`<p class=ast>${esc(title)}</p>`:''}${btns.map((b,i)=>`<button class="asbtn${b.red?' r':''}" data-a=asp data-v=${i}>${b.l}</button>`).join('')}</div><button class="asbtn c" data-a=asx>${t('cancel')}</button></div></div>`}
-const asClose=()=>{const b=$('#asw .asb');if(!b)return;b.classList.add('out');setTimeout(()=>{$('#asw').innerHTML=''},200)};
+function actSheet(title,btns){R.asb=btns;waveStop();document.body.classList.add('sheet-open');$('#asw').innerHTML=`<div class=asb data-a=asx><div class=as><div class=asg>${title?`<p class=ast>${esc(title)}</p>`:''}${btns.map((b,i)=>`<button class="asbtn${b.red?' r':''}" data-a=asp data-v=${i}>${b.l}</button>`).join('')}</div><button class="asbtn c" data-a=asx>${t('cancel')}</button></div></div>`}
+const asClose=()=>{const b=$('#asw .asb');if(!b)return;b.classList.add('out');setTimeout(()=>{$('#asw').innerHTML='';if(!R.so)document.body.classList.remove('sheet-open');waveGo()},200)};
 
 const KIND_LABEL={text:'notes',image:'images',video:'videos',audio:'audios',doc:'docs',link:'links'};
-const gridCard=it=>`<button class=gcard data-a=open data-v=${it.id}>${it.thumb?`<img src="${it.thumb}" alt="" loading=lazy decoding=async>`:`<span class=gicon>${ic(KI[it.kind]||'note',32)}</span>`}<b>${esc(it.title)}${it.fav?' ★':''}</b></button>`;
+const gridCard=it=>`<button class=gcard data-a=open data-v=${it.id}>${it.thumb?`<img src="${it.thumb}" alt="" loading=lazy decoding=async fetchpriority=low>`:`<span class=gicon>${ic(KI[it.kind]||'note',32)}</span>`}<b>${esc(it.title)}${it.fav?' ★':''}</b></button>`;
 const fmtBytes=n=>{if(!Number.isFinite(n))return'—';const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(n>=10||!i?0:1)+' '+u[i]};
 function libFiltered(){let L=items.filter(i=>(R.lf==='all'||(R.lf==='fav'?i.fav:i.kind===R.lf))&&(!R.lc||colL(i.col)===R.lc));
 if(R.lq.trim())L=RC.rankMemories(L,R.lq,{synonyms:SYN,stopWords:STOP,kindWords:KW,collectionLabel:colL}).map(r=>r.item);
@@ -801,7 +817,7 @@ wipe:()=>actSheet(t('wipeq'),[{l:t('wipe'),red:1,fn:async()=>{await tx('items','
 items=[];R.res=null;R.chat=[];cache.clear();sheet('');stage();toast(t('deleted'))}}]),
 zoom:(v,a)=>a.classList.toggle('zm')};
 try{speechSynthesis.onvoiceschanged=()=>{if(R.sv==='vc')vVoice('keep')}}catch(e){}
-document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.rel||!d.open||d.dataset.done)return;d.dataset.done=1;const it=byId(d.dataset.rel);if(!it)return;const rel=RC.relatedMemories(it,items,{limit:5});d.querySelector('.sec-body').innerHTML=rel.length?rel.map(r=>{const why=r.reasons.includes('entity')?t('rel_person'):r.reasons.includes('collection')?t('rel_coll'):r.reasons.includes('tag')||r.reasons.includes('words')?t('rel_topic'):'';return `<div class=rel-row><button class=rel-main data-a=open data-v=${r.item.id}>${r.item.thumb?`<img src="${r.item.thumb}" alt="" loading=lazy decoding=async>`:`<span class=resurf-ic>${ic(KI[r.item.kind]||'note',18)}</span>`}<span class=resurf-tx><b>${esc(r.item.title)}</b>${why?`<small>${why}</small>`:''}</span></button>${r.reasons.includes('accepted')?'<span class=mini>✓</span>':`<button class="mini pri" data-a=relok data-v=${r.item.id}>${t('accept')}</button><button class=mini data-a=relno data-v=${r.item.id}>${t('reject')}</button>`}</div>`}).join(''):`<p class=mu>${t('nores')}</p>`},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.rel||!d.open||d.dataset.done)return;d.dataset.done=1;const it=byId(d.dataset.rel);if(!it)return;const rel=RC.relatedMemories(it,items,{limit:5});d.querySelector('.sec-body').innerHTML=rel.length?rel.map(r=>{const why=r.reasons.includes('entity')?t('rel_person'):r.reasons.includes('collection')?t('rel_coll'):r.reasons.includes('tag')||r.reasons.includes('words')?t('rel_topic'):'';return `<div class=rel-row><button class=rel-main data-a=open data-v=${r.item.id}>${r.item.thumb?`<img src="${r.item.thumb}" alt="" loading=lazy decoding=async fetchpriority=low>`:`<span class=resurf-ic>${ic(KI[r.item.kind]||'note',18)}</span>`}<span class=resurf-tx><b>${esc(r.item.title)}</b>${why?`<small>${why}</small>`:''}</span></button>${r.reasons.includes('accepted')?'<span class=mini>✓</span>':`<button class="mini pri" data-a=relok data-v=${r.item.id}>${t('accept')}</button><button class=mini data-a=relno data-v=${r.item.id}>${t('reject')}</button>`}</div>`}).join(''):`<p class=mu>${t('nores')}</p>`},true);
 document.addEventListener('change',e=>{if(e.target.id==='s_name'){S.name=e.target.value.trim();saveS();stage()}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;if((a.dataset.a==='bg'||a.classList.contains('asb'))&&e.target!==a)return;const f=acts[a.dataset.a];if(f)f(a.dataset.v,a)});
 // long-press / right-click contextual menu (iOS style)
@@ -811,28 +827,37 @@ let lpT=null;
 document.addEventListener('touchstart',e=>{const c=e.target.closest&&e.target.closest('[data-a=open]');if(!c||e.target.closest('button'))return;const id=c.dataset.v,x=e.touches[0].clientX,y=e.touches[0].clientY;lpT=setTimeout(()=>ctxMenu(id),560);const mv=ev=>{if(Math.hypot(ev.touches[0].clientX-x,ev.touches[0].clientY-y)>12){clearTimeout(lpT);document.removeEventListener('touchmove',mv)}};document.addEventListener('touchmove',mv,{passive:true});document.addEventListener('touchend',()=>{clearTimeout(lpT);document.removeEventListener('touchmove',mv)},{once:true})},{passive:true});
 // swipe to delete: physical left -> right (RTL too), past threshold deletes
 let sx=null;
-function closeSw(ex){document.querySelectorAll('.swp.swiping,.swp.armed').forEach(w=>{if(w!==ex){w.classList.remove('swiping','armed');const c=w.querySelector('.card');if(c)c.style.transform=''}})}
+function closeSw(ex){document.querySelectorAll('.swp.swiping,.swp.armed').forEach(w=>{if(w!==ex){w.classList.remove('swiping','armed');const c=w.querySelector('.card');if(c){c.style.transform='';c.style.willChange=''}}})}
 const SWIPE_DEL=120;
 document.addEventListener('touchstart',e=>{const w=e.target.closest('.swp');
 if(!w){closeSw();sx=null}else if(e.target.closest('.dl'))sx=null;
-else{closeSw(w);sx={w,c:w.querySelector('.card'),x:e.touches[0].clientX,y:e.touches[0].clientY,on:0,d:0,armed:0}}
-const sh=e.target.closest&&e.target.closest('.sh');dg=(!sh||sh.scrollTop>0||e.target.closest('input,textarea,select,.chips,video,audio,.swp'))?null:{sh,y:e.touches[0].clientY,x:e.touches[0].clientX,t:Date.now(),dy:0,on:0}},{passive:true});
+else{closeSw(w);sx={w,c:w.querySelector('.card'),x:e.touches[0].clientX,y:e.touches[0].clientY,on:0,d:0,armed:0,raf:0}}
+const sh=e.target.closest&&e.target.closest('.sh');dg=(!sh||sh.scrollTop>0||e.target.closest('input,textarea,select,.chips,video,audio,.swp'))?null:{sh,sc:sh.closest('.bg')?.querySelector('.scrim'),y:e.touches[0].clientY,x:e.touches[0].clientX,t:Date.now(),dy:0,on:0,raf:0,ly:e.touches[0].clientY,lt:Date.now(),vel:0}},{passive:true});
 let dg=null;
+// Transform writes are coalesced to one per animation frame; the move
+// handler itself only records numbers (no layout reads, no style writes).
+const paintSwipe=()=>{if(!sx)return;sx.raf=0;sx.c.style.transform=`translateX(${sx.d}px)`;
+const armed=sx.d>=SWIPE_DEL;if(sx.w.classList.contains('armed')!==armed)sx.w.classList.toggle('armed',armed);
+if(armed&&!sx.armed)buzz(10);sx.armed=armed?1:0};
+const paintDrag=()=>{if(!dg)return;dg.raf=0;dg.sh.style.transform=`translateY(${dg.dy}px)`;
+if(dg.sc)dg.sc.style.opacity=String(Math.max(.25,1-dg.dy/420))};
 document.addEventListener('touchmove',e=>{const q=e.touches[0];
 if(sx){const dx=q.clientX-sx.x,dy=q.clientY-sx.y;
-if(!sx.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx))sx=null;else if(dx>10){sx.on=1;sx.w.classList.add('swiping');sx.c.style.transition='none';dg=null}}
+if(!sx.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx))sx=null;else if(dx>10){sx.on=1;sx.w.classList.add('swiping');sx.c.style.transition='none';sx.c.style.willChange='transform';dg=null}}
 if(sx&&sx.on){sx.d=dx<=150?Math.max(0,dx):150+(dx-150)*.35;
-sx.c.style.transform=`translateX(${sx.d}px)`;
-const armed=sx.d>=SWIPE_DEL;sx.w.classList.toggle('armed',armed);
-if(armed&&!sx.armed)buzz(10);sx.armed=armed?1:0;
+if(!sx.raf)sx.raf=requestAnimationFrame(paintSwipe);
 if(e.cancelable)e.preventDefault();return}}
-if(dg){const dy=q.clientY-dg.y,dx=q.clientX-dg.x;if(!dg.on){if(dy>8&&dy>Math.abs(dx)&&dg.sh.scrollTop<=0)dg.on=1;else if(dy<-4||Math.abs(dx)>12){dg=null;return}}
-if(dg.on){dg.dy=Math.max(0,dy);dg.sh.style.transition='none';dg.sh.style.transform=`translateY(${dg.dy}px)`;if(e.cancelable)e.preventDefault()}}},{passive:false});
-const endSwipe=()=>{if(sx&&sx.on){const{w,c,d}=sx;R.swipedAt=Date.now();c.style.transition='';
+if(dg){const dy=q.clientY-dg.y,dx=q.clientX-dg.x;if(!dg.on){if(dy>8&&dy>Math.abs(dx))dg.on=1,dg.sh.style.transition='none',dg.sh.style.willChange='transform';else if(dy<-4||Math.abs(dx)>12){dg=null;return}}
+if(dg.on){dg.dy=Math.max(0,dy);const now=Date.now();if(now>dg.lt){dg.vel=dg.vel*.65+((q.clientY-dg.ly)/(now-dg.lt))*.35;dg.ly=q.clientY;dg.lt=now}
+if(!dg.raf)dg.raf=requestAnimationFrame(paintDrag);
+if(e.cancelable)e.preventDefault()}}},{passive:false});
+const endSwipe=()=>{if(sx&&sx.on){const{w,c,d}=sx;if(sx.raf)cancelAnimationFrame(sx.raf);R.swipedAt=Date.now();c.style.transition='';
 if(d>=SWIPE_DEL){w.classList.add('armed');c.style.transform='translateX(105%)';buzz(14);
 setTimeout(()=>softDel(w.dataset.id),170)}
-else{w.classList.remove('swiping','armed');c.style.transform=''}}sx=null;
-if(dg&&dg.on){const{sh,dy,t:t0}=dg;sh.style.transition='';if(dy>110||dy/(Date.now()-t0)>.6){sheet('')}else sh.style.transform=''}dg=null};
+else{w.classList.remove('swiping','armed');c.style.transform='';setTimeout(()=>c.style.willChange='',300)}}sx=null;
+if(dg&&dg.on){const{sh,sc,dy,t:t0}=dg;const vel=dy/Math.max(1,Date.now()-t0);if(dg.raf)cancelAnimationFrame(dg.raf);sh.style.transition='';
+if(dy>110||(dy>48&&vel>.55)){sheet('')}else{sh.style.transform='';if(sc)sc.style.opacity=''}
+setTimeout(()=>sh.style.willChange='',380)}dg=null};
 document.addEventListener('touchend',endSwipe,{passive:true});
 document.addEventListener('touchcancel',endSwipe,{passive:true});
 // inputs
@@ -863,7 +888,7 @@ if(e.target.closest&&e.target.closest('input,textarea'))return;const fs=[...(e.c
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();[...e.dataTransfer.files].forEach(f=>ingest({file:f}))});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();R.ip=e});
 document.addEventListener('visibilitychange',()=>{document.documentElement.classList.toggle('amb-paused',document.hidden);if(document.hidden)waveStop();else waveGo()});
-let _sct;const _onScroll=()=>{document.documentElement.classList.add('amb-scroll');clearTimeout(_sct);_sct=setTimeout(()=>document.documentElement.classList.remove('amb-scroll'),160)};
+let _sct;const _onScroll=()=>{const de=document.documentElement;if(!de.classList.contains('amb-scroll'))de.classList.add('amb-scroll');clearTimeout(_sct);_sct=setTimeout(()=>de.classList.remove('amb-scroll'),160)};
 document.addEventListener('scroll',_onScroll,{passive:true,capture:true});
 try{if(navigator.connection&&navigator.connection.saveData)document.documentElement.classList.add('amb-lite')}catch(e){}
 addEventListener('popstate',()=>{if(R.pb){R.pb=0;return}if(R.so){R.so=0;$('#app').classList.remove('under');closeDom()}});
@@ -877,7 +902,7 @@ if($('#hmic'))$('#hmic').setAttribute('aria-label',t('listen'));
 if($('#hkb'))$('#hkb').setAttribute('aria-label',t('type'));
 $('#wave').setAttribute('aria-label',t('listen'));setBar();stage()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(S.theme==='auto')applyUI()});
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const _idle0=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:3000}):f=>setTimeout(f,1500);_idle0(()=>{try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}});
 function showUpdate(worker){R.waiting=worker;const u=$('#upd');u.innerHTML=`<span>${t('update_avail')}</span><button data-a=updapply>${t('update_now')}</button><button class=g data-a=updlater>${t('later')}</button>`;u.className='show'}
 try{if('serviceWorker'in navigator){const hadController=!!navigator.serviceWorker.controller;let refreshing=false;
 navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!refreshing){refreshing=true;location.reload()}});
@@ -891,5 +916,5 @@ catch(e){setTimeout(()=>toast(t('err')+': IndexedDB'),400)}
 applyUI();const params=new URLSearchParams(location.search),sm=params.get('shared'),action=params.get('action');
 if(sm!==null){toast(+sm>0?t('shared').replace('{n}',sm):t('dup'));history.replaceState(null,'',location.pathname)}
 if(action==='library')openLib();else if(action==='add')vAdd();
-checkReminders();setInterval(checkReminders,60000);
+_idle0(checkReminders);setInterval(checkReminders,60000);
 const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:2500}):f=>setTimeout(f,1200);idle(()=>{checkBackupDue();if(aiOn())queue()})})();
