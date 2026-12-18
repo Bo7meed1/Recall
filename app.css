@@ -645,3 +645,10 @@ body[data-screen=lib] .filt-panel,.filt-panel{width:100%;min-width:0;box-sizing:
 .fclear{display:block;margin:12px auto 0;background:none;border:0;color:var(--mu);
   font-size:14px;font-weight:600;min-height:36px;padding:6px 14px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.filt-panel{animation:none}}
+
+/* ---- v28: filter panel flows in document, never under the sticky header.
+   Chrome scroll-anchoring shifted scrollTop when the panel expanded above
+   the list, pushing title/tools off and clipping المجموعة under .nb. ---- */
+.sh{overflow-anchor:none}
+.filt-panel{position:static;overflow-anchor:none}
+.lib-tools,.lib-head{position:static}

@@ -581,13 +581,13 @@ function libBodyHtml(L,view){
 if(!items.length)return `<div class=emp>${t('empty_hint')}<div class=row style="justify-content:center"><button class=btn data-a=add>${ic('plus',18)} ${t('add')}</button></div></div>`;
 if(!L.length)return `<div class=emp>${t('no_filter')}<div class=row style="justify-content:center"><button class="btn g" data-a=lclear>${t('clear_filter')}</button></div></div>`;
 if(view==='grid')return `<div class=grid2>${L.map(gridCard).join('')}</div>`;
-if(view==='timeline'||(!R.lq.trim()&&(S.libSort==='newest'||S.libSort==='oldest')))return RC.timelineGroups(L).filter(g=>g.items.length).map(g=>`<div class=tl-h>${t({today:'today',yesterday:'yesterday',week:'this_week',month:'this_month',earlier:'earlier'}[g.key])}</div>${g.items.map(libCard).join('')}`).join('');
+if(!R.lq.trim()&&(S.libSort==='newest'||S.libSort==='oldest'))return RC.timelineGroups(L,Date.now(),S.libSort).filter(g=>g.items.length).map(g=>`<div class=tl-h>${t({today:'today',yesterday:'yesterday',week:'this_week',month:'this_month',earlier:'earlier'}[g.key])}</div>${g.items.map(libCard).join('')}`).join('');
 return L.map(libCard).join('')}
 function updateLib(){const b=$('#lib-body');if(!b){openLib('keep');return}const L=libFiltered();b.innerHTML=libBodyHtml(L,S.libView||'list');const c=$('#lib-count');if(c)c.textContent=t('memories_n').replace('{n}',L.length)}
 function bindLib(focus){const q=$('#lq');if(q){q.oninput=()=>{R.lq=q.value;clearTimeout(R.ldt);R.ldt=setTimeout(updateLib,120)};if(focus){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 const so=$('#lsort');if(so)so.onchange=()=>{S.libSort=so.value;saveS();updateLib()}}
-function openLib(dir,focus){R.sv='lib';R.lq='';if(R.lf!=='fav')R.lf='all';const cs=[...new Set(items.map(i=>colL(i.col)).filter(Boolean))],L=libFiltered(),view=S.libView||'list';
-const filtActive=!!R.lc||S.libSort!=='newest'||view==='timeline';
+function openLib(dir,focus){R.sv='lib';R.lq='';if(R.lf!=='fav')R.lf='all';if(S.libView==='timeline'){S.libView='list';saveS()}const cs=[...new Set(items.map(i=>colL(i.col)).filter(Boolean))],L=libFiltered(),view=S.libView==='grid'?'grid':'list';
+const filtActive=!!R.lc||S.libSort!=='newest';
 const tools=items.length?`<div class=lib-tools>
 <div class=lib-row><span class="seg lib-seg">${[['all',t('all')],['fav',t('fav')]].map(([v,l])=>`<button class="${R.lf===v?'on':''}" data-a=lf data-v=${v}>${l}</button>`).join('')}</span>
 <span class=lib-tools-side><button class="lib-ic${view==='grid'?' on':''}" data-a=lview data-v=${view==='grid'?'list':'grid'} aria-label="${t(view==='grid'?'view_list':'view_grid')}">${ic('grid',18)}</button>
@@ -595,7 +595,7 @@ const tools=items.length?`<div class=lib-tools>
 ${R.lopen?`<div class=filt-panel>
 ${cs.length?`<div class=fsec><div class=flabel>${t('coll')}</div><div class=fchips><button class="chip${R.lc?'':' on'}" data-a=lc data-v="">${t('all')}</button>${cs.map(c=>`<button class="chip${R.lc===c?' on':''}" data-a=lc data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>`:''}
 <div class=fsec><div class=flabel>${t('sort_t')}</div><div class=fseg>${[['newest','sort_new'],['oldest','sort_old'],['alpha','sort_alpha'],['type','sort_type']].map(([v,k])=>`<button class="${S.libSort===v?'on':''}" data-a=lsort data-v=${v}>${t(k)}</button>`).join('')}</div></div>
-<div class=fsec><div class=flabel>${t('display')}</div><div class=fseg>${[['list','view_list'],['timeline','view_timeline']].map(([v,k])=>`<button class="${view===v?'on':''}" data-a=lview data-v=${v}>${t(k)}</button>`).join('')}</div>${filtActive?`<button class=fclear data-a=lclear>${t('clear_filter')}</button>`:''}</div>
+${filtActive?`<button class=fclear data-a=lclear>${t('clear_filter')}</button>`:''}
 </div>`:''}</div>`:'';
 sheet(`<div class=nb><span class=sp></span><span></span>${xb}</div><div class=lib-head><h1 class=lib-title>${esc(t('lib'))}</h1><div class=lib-sub id=lib-count>${t('memories_n').replace('{n}',L.length)}</div></div>${tools}<div id=lib-body class=${R.libSeen?'':'enter'}>${libBodyHtml(L,view)}</div>`,dir==='keep',dir==='keep'?'':dir);R.libSeen=1;bindLib(focus)}
 function openItem(id,dir){const it=byId(id);if(!it)return;R.fl=R.sv==='lib'||(R.sv==='item'&&R.fl);if(R.cur!==id)R.edit=0;R.sv='item';R.cur=id;try{S.opened=S.opened||{};S.opened[id]=Date.now();const ks=Object.keys(S.opened);if(ks.length>200)ks.sort((a,b)=>S.opened[a]-S.opened[b]).slice(0,ks.length-200).forEach(k=>delete S.opened[k]);saveS()}catch(e){}if(R.ou)URL.revokeObjectURL(R.ou);R.ou=it.blob?URL.createObjectURL(it.blob):'';
@@ -746,9 +746,9 @@ if(Date.now()-last>S.backupEveryDays*86400000&&Date.now()-(S.lastBackupNag||0)>8
 const acts={x:()=>sheet(''),bg:()=>sheet(''),asx:asClose,asp:v=>{const b=R.asb[v];asClose();b&&b.fn&&b.fn()},
 back:()=>R.fl?openLib('pop'):sheet(''),lib:()=>openLib(),set:(v,a)=>vSet(a&&a.dataset&&a.dataset.pop?'pop':''),add:pickAny,ai:()=>vSetAI(),setai:()=>vSetAI(),aikey:()=>vAI(),setbackup:()=>vBackup(),setadv:()=>vAdv(),setback:()=>vSet('pop'),setaiback:()=>vSetAI('pop'),clr:()=>{$('#q').value='';setBar();seq++;clearLive();R.res=null;R.chat=[];R.offer=null;R.transcript='';stage()},
 main:()=>{primeAudio();if(R.mode==='l')return listen();const v=$('#q').value.trim();buzz(8);v?ask(v):listen()},
-lc:v=>{R.lc=v;openLib('keep')},lsort:v=>{S.libSort=v;saveS();buzz(6);openLib('keep')},lf:v=>{R.lf=v;openLib('keep')},lview:v=>{S.libView=v;saveS();openLib('keep')},
-lclear:()=>{R.lf='all';R.lc='';R.lq='';S.libSort='newest';if(S.libView==='timeline')S.libView='list';saveS();openLib('keep')},
-lfilters:()=>{R.lopen=!R.lopen;buzz(6);openLib('keep')},
+lc:v=>{R.lc=v;openLib('keep')},lsort:v=>{S.libSort=v;saveS();buzz(6);openLib('keep')},lf:v=>{R.lf=v;openLib('keep')},lview:v=>{S.libView=v==='grid'?'grid':'list';saveS();openLib('keep')},
+lclear:()=>{R.lf='all';R.lc='';R.lq='';S.libSort='newest';S.libView='list';saveS();openLib('keep')},
+lfilters:()=>{R.lopen=!R.lopen;buzz(6);openLib('keep');const sh=$('#sheet .sh');if(sh){sh.scrollTop=0;sh.classList.remove('sc')}},
 cardfav:async (v,a)=>{const it=byId(v);if(!it)return;it.fav=it.fav?0:1;buzz(8);if(a&&a.classList){a.classList.toggle('on',!!it.fav);a.textContent=it.fav?'★':'☆';if(it.fav&&!reducedMotion()){a.classList.remove('pop');void a.offsetWidth;a.classList.add('pop')}}await persist(it);if(R.lf==='fav'&&R.sv==='lib')updateLib()},
 copyv:async v=>{try{await navigator.clipboard.writeText(v);toast(t('copied'));buzz(8)}catch(e){const ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(t('copied'))}catch(x){toast(t('err'))}ta.remove()}},
 follow:v=>{const q=t('follow'+v);$('#q').value=q;setBar();ask(q)},

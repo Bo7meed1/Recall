@@ -514,7 +514,7 @@
     return d.getTime();
   }
 
-  function timelineGroups(items, now) {
+  function timelineGroups(items, now, mode) {
     var today = startOfDay(now || Date.now());
     var groups = [
       { key: 'today', items: [] },
@@ -523,7 +523,7 @@
       { key: 'month', items: [] },
       { key: 'earlier', items: [] }
     ];
-    sortMemories(items, 'newest').forEach(function (item) {
+    sortMemories(items, mode === 'oldest' ? 'oldest' : 'newest').forEach(function (item) {
       var day = startOfDay(item.created || 0);
       var diff = Math.round((today - day) / 86400000);
       var group = diff <= 0 ? groups[0]
@@ -533,7 +533,8 @@
         : groups[4];
       group.items.push(item);
     });
-    return groups.filter(function (group) { return group.items.length; });
+    var out = groups.filter(function (group) { return group.items.length; });
+    return mode === 'oldest' ? out.reverse() : out;
   }
 
   /* ---------------- backup format ---------------- */
