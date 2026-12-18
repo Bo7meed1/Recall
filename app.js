@@ -51,6 +51,7 @@ wipeq|تحذف كل المحفوظات من هذا الجهاز؟|Delete everyth
 local|المحفوظات تبقى على جهازك. عند التحليل أو البحث بالذكاء الاصطناعي يُرسل المحتوى إلى Google Gemini. الصوت يتحول لنص عبر خدمة التعرف على الكلام بمتصفحك.|Your items stay on your device. When AI analyzes or searches, content is sent to Google Gemini. Voice is converted to text by your browser speech service.
 nomic|المتصفح ما يدعم الصوت. اكتب سؤالك.|This browser has no voice support. Type your question.
 mic_err|ما اكدر أوصل للمايك. فعّل الإذن.|Microphone blocked. Allow it in settings.
+mic_tap|اضغط المايك واحچي|Tap the mic and speak
 mic_nospeech|ما سمعت شي، قرّب المايك وحچي مرة ثانية.|I didn't hear anything. Try again, closer to the mic.
 mic_net|التعرف على الصوت يحتاج إنترنت، تأكد من الاتصال وجرّب مرة ثانية.|Voice recognition needs internet. Check your connection and try again.
 mic_lang|لغة الصوت ما مدعومة بهذا الجهاز. اكتب سؤالك.|Voice language is not supported on this device. Type your question.
@@ -417,8 +418,8 @@ w.classList.toggle('hide',!show);w.setAttribute('aria-hidden',show?'false':'true
 $('#stage').classList.toggle('active',!show&&!R.res)}
 function stage(){const r=R.mode==='l'?null:R.res;$('#stage').className=r||(R.chat.length&&R.mode!=='l')?'r':'i';
 $('#app').classList.toggle('res',!!r);syncWelcome();setOrb();
-if(!r){const lt=$('#ltrans');if(lt)lt.innerHTML=R.mode==='l'?(R.transcript?`<div class=live-words>${R.transcript.trim().split(/\s+/).slice(-14).map((w,i,a)=>`<span class=${i===a.length-1?'now':'old'}>${esc(w)}</span>`).join(' ')}<span class=dots>…</span></div>`:`<div class="live-words wait">${esc(t('listen'))}</div>`):'';
-const words=R.mode==='l'?`<div class="mu listening-note">${t('listening_note')}</div>`:'';
+if(!r){const lt=$('#ltrans');if(lt)lt.innerHTML=R.mode==='l'?(R.ready?`<div class="live-words wait">${esc(t('mic_tap'))}</div>`:R.transcript?`<div class=live-words>${R.transcript.trim().split(/\s+/).slice(-14).map((w,i,a)=>`<span class=${i===a.length-1?'now':'old'}>${esc(w)}</span>`).join(' ')}<span class=dots>…</span></div>`:`<div class="live-words wait">${esc(t('listen'))}</div>`):'';
+const words=R.mode==='l'&&!R.ready?`<div class="mu listening-note">${t('listening_note')}</div>`:'';
 $('#body').innerHTML=`${words}${items.length||!pristine()?'':`<p class=mu>${t('empty_home')}</p>`}${liveHtml()}${R.offer?`<div class=offer><span>${t('save_offer')}</span><button class="btn sm" data-a=saveoffer>${t('save_it')}</button><button class="btn sm g" data-a=searchoffer>${t('search_it')}</button></div>`:''}`;return}
 // Previous turns only: the current turn is rendered once, below.
 const lt2=$('#ltrans');if(lt2)lt2.innerHTML='';const prev=r.inChat?R.chat.slice(0,-1):R.chat;
@@ -478,7 +479,11 @@ if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text))return{type:'save',text};
 if(text.length>180||words>25)return{type:'offer',text};
 return{type:'search'}}
 const ANY_ACCEPT='image/*,video/*,audio/*,application/pdf,text/plain,.txt,.md,.csv,.json,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,*/*';
-const pickAny=()=>{const fi=$('#fi');fi.accept=ANY_ACCEPT;fi.value='';buzz(8);fi.click()};
+const pickAny=()=>{const fi=$('#fi');fi.accept=ANY_ACCEPT;fi.value='';buzz(8);
+  // Deep-link/shortcut cold start may have no transient activation, and then
+  // fi.click() silently does nothing: say so and point at the + button.
+  try{if(navigator.userActivation&&!navigator.userActivation.isActive&&!navigator.userActivation.hasBeenActive){toast(t('empty_hint'));return}}catch(e){}
+  fi.click()};
 function ask(q,voice){q=q.trim();R.typing=0;R.typedOnce=0;clearTimeout(R.dt);seq++;if(!q){if(R.chat.length){const last=R.chat[R.chat.length-1];R.res={q:last.q,answer:last.answer||'',items:(last.ids||[]).map(byId).filter(Boolean),done:1,inChat:1}}else R.res=null;stage();return}
 const intent=detectIntent(q);
 if(intent.type==='save'){clearLive();if(!voice)stopSay();$('#q').value='';setBar();R.offer=null;ingest({text:intent.text});return}
@@ -501,25 +506,38 @@ const vl=()=>{const v=S.voice||'g:Charon';if(v[0]!=='g')return t('v_d');const n=
 // ar-IQ -> ar-SA -> ar and the working one is remembered. Errors are shown,
 // never silent. Android ends sessions early, so restart inside a ~12s
 // no-speech window until the user stops or a final transcript submits.
-function listen(){
+// v36 deep link (?action=listen, widget mic): auto-start recognition, but a
+// cold start may have no user gesture, so start can be blocked/denied. That
+// must never be a silent or toast-only dead end: fall back to the listening
+// screen in a ready state (big mic + one-tap prompt); one tap then starts
+// recognition with a real gesture. R.ready reuses body.listening visuals.
+function showListenReady(){R.vs=null;R.rec=null;R.ready=1;R.mode='l';R.transcript='';W.snd=0;stage();setBar();setWave()}
+function listen(auto){
   if(R.vs){R.vs.userStop=1;clearTimeout(R.finT);try{R.rec&&R.rec.stop()}catch(e){}return}
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR)return toast(t('nomic'));
-  R.typing=0;R.typedOnce=0;stopSay();R.transcript='';$('#q').value='';
+  if(!SR){if(auto){showListenReady();return toast(t('nomic'))}
+    if(R.ready){R.ready=0;R.mode='';R.typing=1;stage();setBar();setWave();try{$('#q').focus()}catch(e){}}
+    return toast(t('nomic'))}
+  R.ready=0;R.typing=0;R.typedOnce=0;stopSay();R.transcript='';$('#q').value='';
   const langs=S.lang==='ar'?[...new Set([S.srLang,'ar-IQ','ar-SA','ar'].filter(Boolean))]:['en-US'];
-  const vs=R.vs={langs,li:0,userStop:0,finish:0,submitted:0,fatal:0,retryLang:0,heard:0,
+  const vs=R.vs={langs,li:0,userStop:0,finish:0,submitted:0,fatal:0,retryLang:0,heard:0,auto:auto?1:0,everStarted:0,
     base:'',started:Date.now(),lastSpeech:Date.now(),restarts:0,quickEnds:0,err:'',toasted:0};
   R.mode='l';stage();setBar();bump(2);setWave();
   const finish=()=>{
-    if(vs.submitted)return;vs.submitted=1;clearTimeout(R.finT);clearTimeout(vs.watch);
-    R.rec=null;R.vs=null;R.mode='';W.snd=0;setWave();
-    const v=$('#q').value.trim();setBar();
+    if(vs.submitted)return;vs.submitted=1;clearTimeout(R.finT);clearInterval(vs.watch);
+    const v=$('#q').value.trim();
+    // Blocked/denied/silent auto-start: keep the listening screen as a
+    // one-tap ready prompt instead of dropping home with only a toast.
+    if(vs.auto&&!vs.heard&&!vs.userStop&&!v){if(!vs.toasted)toast(t('mic_nospeech'));showListenReady();return}
+    R.rec=null;R.vs=null;R.ready=0;R.mode='';W.snd=0;setWave();setBar();
     if(v){ask(v,1);return}
     R.transcript='';clearLive();stage();
     if(!vs.userStop&&!vs.toasted)toast(t('mic_nospeech'));
   };
   vs.watch=setInterval(()=>{ // silence window: nothing heard in ~12s -> say so
     if(R.vs!==vs){clearInterval(vs.watch);return}
+    if(vs.auto&&!vs.everStarted&&!vs.heard&&Date.now()-vs.started>4000){vs.toasted=1;toast(t('mic_err'));
+      try{R.rec&&(R.rec.abort?R.rec.abort():R.rec.stop())}catch(e){}finish();return}
     if(!vs.heard&&Date.now()-vs.started>12000){vs.toasted=1;toast(t('mic_nospeech'));
       try{R.rec&&R.rec.stop()}catch(e){}finish()}
   },500);
@@ -527,14 +545,14 @@ function listen(){
     const r=new SR();r.lang=vs.langs[vs.li];r.interimResults=true;r.maxAlternatives=1;
     try{r.continuous=true}catch(e){}
     const born=Date.now();let gotResult=0;
-    r.onstart=()=>{R.rec=r;R.mode='l';stage();setBar();W.snd=Math.max(W.snd,.3);waveGo()};
+    r.onstart=()=>{if(vs.submitted)return;vs.everStarted=1;R.rec=r;R.mode='l';stage();setBar();W.snd=Math.max(W.snd,.3);waveGo()};
     r.onaudiostart=()=>{W.snd=Math.max(W.snd,.4);bump(.8)};
     r.onsoundstart=()=>{W.snd=Math.max(W.snd,.75);bump(1.2)};
     r.onspeechstart=()=>{W.snd=1;vs.lastSpeech=Date.now();bump(1.8)};
     r.onspeechend=()=>{W.snd*=.35};
     r.onsoundend=()=>{W.snd*=.4};
     r.onresult=e=>{
-      gotResult=1;let s='',fin=false;
+      if(vs.submitted)return;vs.everStarted=1;gotResult=1;let s='',fin=false;
       for(let i=0;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true}
       s=(vs.base+s).replace(/\s+/g,' ').trim();
       const prev=($('#q').value||'').length;
@@ -575,7 +593,7 @@ function listen(){
     R.rec=r;
     try{r.start()}catch(e){
       if(vs.li<vs.langs.length-1){vs.li++;startRec();return}
-      vs.toasted=1;toast(t('mic_err'));finish()}
+      vs.fatal=1;vs.toasted=1;toast(t('mic_err'));finish()}
   };
   startRec();
 }
@@ -915,6 +933,6 @@ items.forEach(i=>{i.tags=i.tags||[];i.text=i.text||'';i.desc=i.desc||'';i.title=
 catch(e){setTimeout(()=>toast(t('err')+': IndexedDB'),400)}
 applyUI();const params=new URLSearchParams(location.search),sm=params.get('shared'),action=params.get('action');
 if(sm!==null){toast(+sm>0?t('shared').replace('{n}',sm):t('dup'));history.replaceState(null,'',location.pathname)}
-if(action==='library')openLib();else if(action==='add')vAdd();
+if(action==='library')openLib();else if(action==='add')vAdd();else if(action==='listen')listen(1);
 _idle0(checkReminders);setInterval(checkReminders,60000);
 const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:2500}):f=>setTimeout(f,1200);idle(()=>{checkBackupDue();if(aiOn())queue()})})();

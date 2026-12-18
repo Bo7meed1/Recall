@@ -41,8 +41,19 @@
   ],
   "shortcuts": [
     {
-      "name": "Add a memory",
-      "short_name": "Add",
+      "name": "اسمعني",
+      "short_name": "اسمعني",
+      "url": "./?action=listen",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "إضافة ذكرى",
+      "short_name": "إضافة",
       "url": "./?action=add",
       "icons": [
         {
@@ -52,8 +63,8 @@
       ]
     },
     {
-      "name": "Open library",
-      "short_name": "Library",
+      "name": "المكتبة",
+      "short_name": "المكتبة",
       "url": "./?action=library",
       "icons": [
         {
