@@ -652,3 +652,22 @@ body[data-screen=lib] .filt-panel,.filt-panel{width:100%;min-width:0;box-sizing:
 .sh{overflow-anchor:none}
 .filt-panel{position:static;overflow-anchor:none}
 .lib-tools,.lib-head{position:static}
+
+/* ---- v29: library tools row overlap root fix.
+   Old .lib-row was grid 1fr auto 1fr: the auto center (segmented,
+   buttons min-width:92px) plus the side icons (82px) exceeded the
+   1fr side columns, so the pill painted over the circles.
+   Now one flex row: icons fixed 44px, segmented takes the rest. ---- */
+.lib-tools{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0}
+.lib-tools .lib-row{display:flex;align-items:center;gap:10px;width:100%;min-width:0}
+.lib-seg{flex:1 1 auto;min-width:0;display:flex}
+.lib-seg button{flex:1 1 0;min-width:0;padding-inline:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-tools-side{flex:0 0 auto;display:flex;gap:8px;min-width:0}
+.lib-ic{flex:0 0 44px;width:44px;height:44px}
+.filt-panel{flex:none;width:100%;min-width:0}
+/* audit: settings appearance segmented must shrink, never overlap label */
+.srow .seg3{flex:0 1 auto;min-width:0}
+.srow .seg3 button{flex:1 1 0;min-width:0;padding-inline:10px;white-space:nowrap}
+.srow .slb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sval{max-width:45%;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:380px){.lib-seg button{min-width:0;padding-inline:6px;font-size:14.5px}.srow .seg3 button{padding-inline:8px;font-size:13.5px}}
