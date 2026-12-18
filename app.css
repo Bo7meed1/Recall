@@ -370,11 +370,16 @@ html.amb-paused .rib,html.amb-paused .core,#stage.r .rib{animation-play-state:pa
 @media(prefers-reduced-motion:reduce){.live,.live-dot{animation:none!important}}
 
 /* ---- v16: living waveform hero — the wave itself is home, tap it and it hears you ---- */
-#wavew{display:flex;justify-content:center;width:100vw;max-width:100vw;position:relative;left:50%;transform:translateX(-50%);flex:none}
+/* v26: true full-bleed in RTL+LTR. No left/translate centering trick (RTL
+   broke it, leaving a gap + visible glow rectangle on the right). The
+   negative inline margins cancel the stage padding exactly; on wider
+   screens the wave spans the stage column, never causing h-scroll. */
+#wavew{display:block;align-self:stretch;width:auto;margin-inline:calc(-1*var(--s5));flex:none}
+@media(max-width:380px){#wavew{margin-inline:-16px}}
 #stage{overflow-x:hidden}
 #stage.r #wavew{display:none}
 .wave{appearance:none;background:radial-gradient(ellipse 92% 58% at 50% 50%,rgba(47,125,246,.20),rgba(47,125,246,.05) 55%,transparent 75%);
-  border:0;padding:0;margin:4vh auto 18px;width:100vw;max-width:100vw;height:clamp(120px,22vh,168px);
+  border:0;padding:0;margin:4vh 0 18px;width:100%;height:clamp(120px,22vh,168px);
   cursor:pointer;flex:none;border-radius:0;touch-action:manipulation;user-select:none;-webkit-user-select:none;
   transition:transform var(--t-med) var(--sp)}
 .wave:active{transform:scale(.985)}
@@ -393,7 +398,7 @@ html.amb-paused .rib,html.amb-paused .core,#stage.r .rib{animation-play-state:pa
 .welcome-in{overflow:hidden;min-height:0;display:flex;flex-direction:column;align-items:center;gap:12px}
 #welcome.hide{grid-template-rows:0fr;opacity:0;transform:translateY(-12px) scale(.98);visibility:hidden;pointer-events:none;
   transition:grid-template-rows .38s var(--sp),opacity .22s ease,transform .38s var(--sp),visibility 0s .38s}
-#stage.active .wave{height:clamp(88px,15vh,122px);margin:1vh auto 10px}
+#stage.active .wave{height:clamp(88px,15vh,122px);margin:1vh 0 10px}
 .wave{transition:transform var(--t-med) var(--sp),height .38s var(--sp),margin .38s var(--sp)}
 @media(prefers-reduced-motion:reduce){#welcome,#welcome.hide,.wave{transition:none!important}}
 

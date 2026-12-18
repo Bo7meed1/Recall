@@ -305,12 +305,14 @@ function waveDraw(now){
                        :[[124,58,237,.34,6],[167,139,250,.78,3.2],[237,233,255,.98,2],[96,165,250,.55,1.7]];
     g.lineCap='round';
     strands.forEach((c,si)=>{g.beginPath();
-      for(let x=-10;x<=cw+10;x+=3){const u=clamp(x/cw,0,1),e=clamp(Math.min(u,1-u)/.07,0,1),env=.28+.72*(e*e*(3-2*e));
+      // Strong center envelope: strands converge to a thin thread at both
+      // device edges (near-zero amplitude), movement concentrated center.
+      for(let x=-10;x<=cw+10;x+=3){const u=clamp(x/cw,0,1),env=Math.pow(Math.sin(Math.PI*u),1.6);
         const y=mid+env*W.amp*ch*.46*(Math.sin(u*9.4-W.phase*2.1+si*1.35)*.72+Math.sin(u*17.5+W.phase*3.1+si*2.2)*.28);
         x===-10?g.moveTo(x,y):g.lineTo(x,y)}
       const gr=g.createLinearGradient?g.createLinearGradient(0,0,cw,0):null;
       if(gr&&gr.addColorStop){const rgba=a=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
-        gr.addColorStop(0,rgba(0));gr.addColorStop(.06,rgba(c[3]));gr.addColorStop(.94,rgba(c[3]));gr.addColorStop(1,rgba(0));
+        gr.addColorStop(0,rgba(c[3]*.65));gr.addColorStop(.05,rgba(c[3]));gr.addColorStop(.95,rgba(c[3]));gr.addColorStop(1,rgba(c[3]*.65));
         g.strokeStyle=gr}else g.strokeStyle=`rgba(${c[0]},${c[1]},${c[2]},${c[3]})`;
       g.lineWidth=c[4];
       g.shadowColor=light?'rgba(109,40,217,.35)':'rgba(167,139,250,.85)';g.shadowBlur=si===2?13:7;g.stroke()});
@@ -342,6 +344,10 @@ function stopMicLevel(force){
 wv.addEventListener('click',()=>{primeAudio();buzz(12);W.boost=Math.min(1,W.boost+.35);waveGo();
   if(R.mr){toggleRecord();return}listen()});
 addEventListener('resize',()=>waveGo());
+addEventListener('orientationchange',()=>waveGo());
+// Canvas backing store is sized from clientWidth*DPR on every draw; observe
+// the button so rotation / layout changes redraw at the exact new width.
+if(window.ResizeObserver)try{new ResizeObserver(()=>waveGo()).observe(wv)}catch(e){}
 // ---- views ----
 function setWave(){const st=waveState();wv.className='wave '+st;wv.dataset.state=st;if(R.res)waveStop();else waveGo();syncAmb();if(typeof syncWelcome==='function')try{syncWelcome()}catch(e){}}
 const setOrb=setWave;
