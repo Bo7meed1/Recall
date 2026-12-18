@@ -3,14 +3,15 @@
  * - App shell is precached for reliable offline use.
  * - Navigations are network-first so a new deploy is never masked by a
  *   stale page; static assets are stale-while-revalidate.
- * - Updates wait for the user's tap (SKIP_WAITING message) instead of
- *   swapping the interface mid-session. Local IndexedDB data is never
+ * - Updates activate immediately (skipWaiting + clients.claim) and the
+ *   page reloads once on controllerchange, so a deploy is never stuck
+ *   behind a missed update banner. Local IndexedDB data is never
  *   touched by cache updates.
  * - Web Share Target saves straight into the same IndexedDB the app uses.
  */
 importScripts('recall-core.js');
 
-const VERSION = 'recall-v22';
+const VERSION = 'recall-v23';
 const FONT_CACHE = 'recall-fonts-v1';
 const SHELL = [
   './',
@@ -26,7 +27,11 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)));
+  event.waitUntil(
+    caches.open(VERSION)
+      .then((cache) => cache.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('message', (event) => {

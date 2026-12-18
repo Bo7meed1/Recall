@@ -755,11 +755,12 @@ $('#wave').setAttribute('aria-label',t('listen'));setBar();stage()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(S.theme==='auto')applyUI()});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 function showUpdate(worker){R.waiting=worker;const u=$('#upd');u.innerHTML=`<span>${t('update_avail')}</span><button data-a=updapply>${t('update_now')}</button><button class=g data-a=updlater>${t('later')}</button>`;u.className='show'}
-try{if('serviceWorker'in navigator){let refreshing=false;
-navigator.serviceWorker.addEventListener('controllerchange',()=>{if(R.waiting&&!refreshing){refreshing=true;location.reload()}});
-navigator.serviceWorker.register('sw.js').then(reg=>{if(reg.waiting&&navigator.serviceWorker.controller)showUpdate(reg.waiting);
-reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)showUpdate(w)})});
-setInterval(()=>reg.update().catch(()=>{}),3600000)}).catch(()=>{})}}catch(e){}
+try{if('serviceWorker'in navigator){const hadController=!!navigator.serviceWorker.controller;let refreshing=false;
+navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!refreshing){refreshing=true;location.reload()}});
+navigator.serviceWorker.register('sw.js').then(reg=>{if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
+const upd=()=>reg.update().catch(()=>{});upd();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')upd()});
+setInterval(upd,3600000)}).catch(()=>{})}}catch(e){}
 (async()=>{try{items=await tx('items','readonly',o=>o.getAll());
 items.forEach(i=>{i.tags=i.tags||[];i.text=i.text||'';i.desc=i.desc||'';i.title=i.title||'';i.col=i.col||'';i.category=i.category||'';i.related=i.related||[];i.relatedRejected=i.relatedRejected||[];if(i.status==='busy')i.status='new'})}
 catch(e){setTimeout(()=>toast(t('err')+': IndexedDB'),400)}
