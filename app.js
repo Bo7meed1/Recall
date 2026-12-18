@@ -471,9 +471,9 @@ if(!R.so){R.so=1;$('#app').classList.add('under');try{history.pushState({s:1},''
 clearTimeout(R.ct);
 if(el.firstChild){el.firstChild.classList.remove('out');const sh=el.querySelector('.sh'),pg=el.querySelector('.pg');pg.innerHTML=h;if(!keep)sh.scrollTop=0;sh.classList.toggle('sc',sh.scrollTop>34);if(dir)slide(pg,dir)}
 else{el.innerHTML=`<div class=bg data-a=bg><div class=sh><div class=pg>${h}</div></div></div>`;el.querySelector('.sh').onscroll=e=>e.target.classList.toggle('sc',e.target.scrollTop>34)}syncAmb()};
-const xb=`<button class=ib data-a=x aria-label=close>${ic('x')}</button>`;
-const bk=a=>`<button class="ib bk" data-a=${a} data-pop=1 aria-label=back>${ic('back')}</button>`;
-const nav=(title,left,lg=1)=>`<div class=nb>${left||'<span class=sp></span>'}<b class="nt${lg?'':' on'}">${esc(title)}</b>${xb}</div>${lg?`<h1 class=lt>${esc(title)}</h1>`:''}`;
+const xb=`<button class="ib navbtn closebtn" data-a=x aria-label=close>${ic('x',20)}</button>`;
+const bk=a=>`<button class="ib bk navbtn backbtn" data-a=${a} data-pop=1 aria-label=back>${ic('back',20)}</button>`;
+const nav=(title,left)=>`<div class=nb>${left||'<span class=sp></span>'}<b class="nt on">${esc(title)}</b>${xb}</div>`;
 function toast(m,o={}){const e=$('#toast');e.innerHTML=`${o.ok?'<span class=tok>✓</span>':''}<span>${esc(m)}</span>${o.undo?`<button data-a=undo>${t('undo')}</button>`:''}`;e.className='show'+(o.undo?' u':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',o.undo?5000:2600)}
 function actSheet(title,btns){R.asb=btns;$('#asw').innerHTML=`<div class=asb data-a=asx><div class=as><div class=asg>${title?`<p class=ast>${esc(title)}</p>`:''}${btns.map((b,i)=>`<button class="asbtn${b.red?' r':''}" data-a=asp data-v=${i}>${b.l}</button>`).join('')}</div><button class="asbtn c" data-a=asx>${t('cancel')}</button></div></div>`}
 const asClose=()=>{const b=$('#asw .asb');if(!b)return;b.classList.add('out');setTimeout(()=>{$('#asw').innerHTML=''},200)};
@@ -539,39 +539,40 @@ ${relHtml}`,false,dir)}
 const vAdd=pickAny;
 const LN={ar:'العربية',en:'English'},effT=()=>S.theme==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):S.theme;
 const swap=f=>{try{if(document.startViewTransition)return document.startViewTransition(f)}catch(e){}f()};
-function vSet(dir){R.sv='set';const open=R.setOpen||'';
-const aiVal=aiOn()?t('ai_on'):(S.localOnly&&(S.key||S.proxy)?t('ai_local'):t('ai_off'));
 const chev=`<b class=ch>›</b>`;
-const row=(a,icon,label,val,extra='')=>`<button class="srow${extra}" data-a=${a}><span class=sic>${ic(icon,20)}</span><span class=slb>${label}</span>${val?`<i class=sval>${val}</i>`:''}${chev}</button>`;
-const expRow=(k,icon,label,val)=>`<button class="srow${open===k?' open':''}" data-a=setexp data-v=${k} aria-expanded="${open===k}"><span class=sic>${ic(icon,20)}</span><span class=slb>${label}</span>${val?`<i class=sval>${val}</i>`:''}<b class="ch rot">›</b></button>`;
-const sub=(inner)=>`<div class=set-exp>${inner}</div>`;
-const liRow=(a,icon,label,val)=>`<button class=sli data-a=${a}><span class=sic sm>${ic(icon,18)}</span><span class=slb>${label}</span>${val?`<i class=sval>${val}</i>`:''}${chev}</button>`;
-const tgRow=(a,icon,label,on)=>`<div class=sli><span class=sic sm>${ic(icon,18)}</span><span class=slb>${label}</span><button class="tg${on?' on':''}" data-a=${a} aria-label=toggle></button></div>`;
-sheet(`<div class=nb>${xb}<b class="nt on">${esc(t('set'))}</b><span class=sp></span></div>
+const sRow=(a,icon,label,val)=>`<button class=srow data-a=${a}><span class=sic>${ic(icon,20)}</span><span class=slb>${label}</span>${val?`<i class=sval>${val}</i>`:''}${chev}</button>`;
+const sLi=(a,icon,label,val)=>`<button class=srow data-a=${a}><span class=sic>${ic(icon,20)}</span><span class=slb>${label}</span>${val?`<i class=sval>${val}</i>`:''}${chev}</button>`;
+const sTg=(a,icon,label,on)=>`<div class=srow><span class=sic>${ic(icon,20)}</span><span class=slb>${label}</span><button class="tg${on?' on':''}" data-a=${a} aria-label=toggle></button></div>`;
+function vSet(dir){R.sv='set';
+const aiVal=aiOn()?t('ai_on'):(S.localOnly&&(S.key||S.proxy)?t('ai_local'):t('ai_off'));
+sheet(`<div class=nb><span class=sp></span><b class="nt on">${esc(t('set'))}</b>${xb}</div>
 <div class=set-head><button class=set-av data-a=editname aria-label="${t('name_t')}"><i></i></button>
 <input class=set-name id=s_name value="${esc(S.name)}" placeholder="${t('name_t')}" aria-label="${t('name_t')}">
 <div class=set-sub id=stg2>${t('memories_n').replace('{n}',items.length)}</div></div>
 <div class=set-sec>${t('general')}</div>
-<div class=set-rows>${row('pl','globe',t('lang_t'),LN[S.lang])}
+<div class=set-rows>${sRow('pl','globe',t('lang_t'),LN[S.lang])}
 <div class="srow theme"><span class=sic>${ic('moon',20)}</span><span class=slb>${t('theme_b')}</span><span class=seg3>${[['dark','th_dark'],['light','th_light'],['auto','th_auto']].map(([v,k])=>`<button class="${S.theme===v?'on':''}" data-a=settheme data-v=${v}>${t(k)}</button>`).join('')}</span></div></div>
 <div class=set-sec>${t('ai_t')}</div>
-<div class=set-rows>${expRow('ai','spark',t('ai_t'),aiVal)}
-${open==='ai'?sub(tgRow('localonly','lock',t('local_only'),S.localOnly)+tgRow('spk','spk',t('speak'),S.speak)+liRow('vc','audio',t('voice'),vl())+liRow('ai','key',t('key_t'),S.key||S.proxy?t('ai_on'):t('ai_off'))):''}</div>
+<div class=set-rows>${sRow('setai','spark',t('ai_t'),aiVal)}</div>
 <div class=set-sec>${t('data_t')}</div>
-<div class=set-rows>${expRow('backup','arch',t('backup_t'),S.lastBackup?fd(S.lastBackup):'')}
-${open==='backup'?sub(liRow('exp','up',t('exp'),'')+liRow('imp','down',t('imp'),'')+(S.lastBackup?`<div class=set-note>${t('last_backup').replace('{d}',fd(S.lastBackup))}</div>`:'')):''}
+<div class=set-rows>${sRow('setbackup','arch',t('backup_t'),S.lastBackup?fd(S.lastBackup):'')}
 <div class=srow><span class=sic>${ic('db',20)}</span><span class=slb>${t('storage')}</span><i class=sval id=stg>${t('items_n').replace('{n}',items.length)}</i></div></div>
-<div class=set-rows style="margin-top:26px">${expRow('adv','sl',t('advanced'),'')}
-${open==='adv'?sub((R.ip?liRow('inst','down',t('inst'),''):'')+('Notification'in window&&Notification.permission!=='granted'?liRow('notify','bell',t('notify'),''):'')+`<div class=sli><span class=sic sm>${ic('bell',18)}</span><span class=slb>${t('backup_rem')}</span><select class=sel id=s_backup>${[[0,'backup_never'],[7,'backup_7'],[14,'backup_14'],[30,'backup_30']].map(([v,k])=>`<option value=${v}${S.backupEveryDays===v?' selected':''}>${t(k)}</option>`).join('')}</select></div><p class=set-note>${t('local')}</p><button class="sli r" data-a=wipe><span class=slb>${t('wipe')}</span></button>`):''}</div>`,true,dir);
-const bs=$('#s_backup');if(bs)bs.onchange=()=>{S.backupEveryDays=+bs.value;saveS();buzz(8)};
+<div class=set-rows style="margin-top:26px">${sRow('setadv','sl',t('advanced'),'')}</div>`,true,dir);
 if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{const el=$('#stg'),el2=$('#stg2');if(el)el.textContent=t('items_n').replace('{n}',items.length)+' · '+fmtBytes(e.usage);if(el2)el2.textContent=t('memories_n').replace('{n}',items.length)+' · '+fmtBytes(e.usage)}).catch(()=>{})}
+function vSetAI(dir){R.sv='set-ai';
+sheet(`${nav(t('ai_t'),bk('setback'))}<div class=set-rows>${sTg('localonly','lock',t('local_only'),S.localOnly)}${sTg('spk','spk',t('speak'),S.speak)}${sLi('vc','audio',t('voice'),vl())}${sLi('aikey','key',t('key_t'),S.key||S.proxy?t('ai_on'):t('ai_off'))}</div>`,dir==='keep',dir==='keep'?'':(dir||'push'))}
+function vBackup(dir){R.sv='set-backup';
+sheet(`${nav(t('backup_t'),bk('setback'))}<div class=set-rows>${sLi('exp','up',t('exp'),'')}${sLi('imp','down',t('imp'),'')}${S.lastBackup?`<div class=set-note>${t('last_backup').replace('{d}',fd(S.lastBackup))}</div>`:''}</div>`,dir==='keep',dir==='keep'?'':(dir||'push'))}
+function vAdv(dir){R.sv='set-adv';
+sheet(`${nav(t('advanced'),bk('setback'))}<div class=set-rows>${R.ip?sLi('inst','down',t('inst'),''):''}${'Notification'in window&&Notification.permission!=='granted'?sLi('notify','bell',t('notify'),''):''}<div class=srow><span class=sic>${ic('bell',20)}</span><span class=slb>${t('backup_rem')}</span><select class=sel id=s_backup>${[[0,'backup_never'],[7,'backup_7'],[14,'backup_14'],[30,'backup_30']].map(([v,k])=>`<option value=${v}${S.backupEveryDays===v?' selected':''}>${t(k)}</option>`).join('')}</select></div><p class=set-note>${t('local')}</p><button class="srow danger" data-a=wipe><span class=slb>${t('wipe')}</span></button></div>`,dir==='keep',dir==='keep'?'':(dir||'push'));
+const bs=$('#s_backup');if(bs)bs.onchange=()=>{S.backupEveryDays=+bs.value;saveS();buzz(8)}}
 function vPick(k,dir='push'){R.sv='pk';const cur=effT(),o=k==='l'?Object.keys(LN).map(x=>[x,LN[x],S.lang===x]):[['dark',t('th_dark'),cur==='dark'],['light',t('th_light'),cur==='light']];
-sheet(`${nav(t(k==='l'?'lang_t':'theme_b'),bk('set'))}<div class=grp>${o.map(([x,n,on])=>`<button class=li data-a=pv data-v="${k}:${x}"><span>${n}</span><i>${on?'✓':''}</i></button>`).join('')}</div>`,true,dir)}
+sheet(`${nav(t(k==='l'?'lang_t':'theme_b'),bk('setback'))}<div class=set-rows>${o.map(([x,n,on])=>`<button class="srow pick" data-a=pv data-v="${k}:${x}"><span class=slb>${n}</span><i class=chk>${on?'✓':''}</i></button>`).join('')}</div>`,true,dir)}
 function vVoice(dir){R.sv='vc';const cur=S.voice||'g:Charon',a=S.lang==='ar',dv=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>v.lang.toLowerCase().startsWith(S.lang)).slice(0,14),
-row=(id,l,sub)=>`<button class=li data-a=pvc data-v="${esc(id)}"><span>${esc(l)}${sub?` <small class=mu>${esc(sub)}</small>`:''}</span><i>${cur===id?'✓':''}</i></button>`;
-sheet(`${nav(t('voice'),bk('set'))}<h3>${t('v_m')}</h3><div class=grp>${GV.m.map(([n,d],i)=>row('g:'+n,(a?'رجل ':'Man ')+(i+1),d)).join('')}</div><h3>${t('v_f')}</h3><div class=grp>${GV.f.map(([n,d],i)=>row('g:'+n,(a?'بنت ':'Woman ')+(i+1),d)).join('')}</div>${dv.length?`<h3>${t('v_d')}</h3><div class=grp>${dv.map(v=>row('d:'+v.voiceURI,v.name,'')).join('')}</div>`:''}<p class=mu style="margin:0 16px">${t('v_need')}</p>`,dir==='keep',dir==='keep'?'':'push')}
-function vAI(){R.sv='ai';const modelOpts=[...new Set([...(R.models||[]),'gemini-3.8-flash','gemini-3.5-flash-lite'])];
-sheet(`${nav(t('ai_t'),bk('set'))}
+row=(id,l,sub)=>`<button class="srow pick" data-a=pvc data-v="${esc(id)}"><span class=slb>${esc(l)}${sub?` <small class=pick-sub>${esc(sub)}</small>`:''}</span><i class=chk>${cur===id?'✓':''}</i></button>`;
+sheet(`${nav(t('voice'),bk('setaiback'))}<div class=set-sec>${t('v_m')}</div><div class=set-rows>${GV.m.map(([n,d],i)=>row('g:'+n,(a?'رجل ':'Man ')+(i+1),d)).join('')}</div><div class=set-sec>${t('v_f')}</div><div class=set-rows>${GV.f.map(([n,d],i)=>row('g:'+n,(a?'بنت ':'Woman ')+(i+1),d)).join('')}</div>${dv.length?`<div class=set-sec>${t('v_d')}</div><div class=set-rows>${dv.map(v=>row('d:'+v.voiceURI,v.name,'')).join('')}</div>`:''}<p class=set-note style="margin-top:14px">${t('v_need')}</p>`,dir==='keep',dir==='keep'?'':'push')}
+function vAI(dir){R.sv='set-key';const modelOpts=[...new Set([...(R.models||[]),'gemini-3.8-flash','gemini-3.5-flash-lite'])];
+sheet(`${nav(t('key_t'),bk('setaiback'))}
 <a class="btn g w" href="https://aistudio.google.com/apikey" target=_blank rel=noopener style="margin-top:4px">${t('studio')}</a>
 <div class=ar style="margin-top:14px"><input class=in id=s_key dir=ltr type=password autocomplete=off placeholder="AIza…" value="${esc(S.key)}" style="margin:0"><button class=ib data-a=pastek aria-label=paste>${ic('paste')}</button></div>
 <input class=in id=s_model dir=ltr list=ml value="${esc(S.model)}" placeholder="${t('model')}" style="margin-top:10px">
@@ -579,7 +580,7 @@ sheet(`${nav(t('ai_t'),bk('set'))}
 <button class="btn w" data-a=test>${t('test')}</button>
 ${S.key?`<button class="btn g w" data-a=removekey>${t('remove_key')}</button>`:''}
 <p class=mu id=tr style="margin-top:10px;min-height:22px"></p>
-<p class=mu style="font-size:14px">${t('ai_note')}</p>`,false,'push')}
+<p class=mu style="font-size:14px">${t('ai_note')}</p>`,dir==='keep',dir==='keep'?'':(dir||'push'))}
 // ---- capture: one door for everything ----
 const rd=b=>new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(b)});
 async function bmp(f,k){if(k==='image')return createImageBitmap(f);const v=document.createElement('video'),u=URL.createObjectURL(f);v.muted=true;v.playsInline=true;v.src=u;try{await new Promise((a,b)=>{v.onloadeddata=a;v.onerror=b;setTimeout(b,8000)});v.currentTime=Math.min(1,(v.duration||2)/2);await new Promise(a=>{v.onseeked=a;setTimeout(a,3000)});const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);return await createImageBitmap(c)}finally{URL.revokeObjectURL(u)}}
@@ -650,7 +651,7 @@ try{if('Notification'in window&&Notification.permission==='granted')new Notifica
 function checkBackupDue(){if(!S.backupEveryDays||!items.length)return;const last=S.lastBackup||0;
 if(Date.now()-last>S.backupEveryDays*86400000&&Date.now()-(S.lastBackupNag||0)>86400000){S.lastBackupNag=Date.now();saveS();setTimeout(()=>toast(t('backup_due')),1200)}}
 const acts={x:()=>sheet(''),bg:()=>sheet(''),asx:asClose,asp:v=>{const b=R.asb[v];asClose();b&&b.fn&&b.fn()},
-back:()=>R.fl?openLib('pop'):sheet(''),lib:()=>openLib(),set:(v,a)=>vSet(a&&a.dataset&&a.dataset.pop?'pop':''),add:pickAny,ai:()=>vAI(),clr:()=>{$('#q').value='';setBar();seq++;clearLive();R.res=null;R.chat=[];R.offer=null;R.transcript='';stage()},
+back:()=>R.fl?openLib('pop'):sheet(''),lib:()=>openLib(),set:(v,a)=>vSet(a&&a.dataset&&a.dataset.pop?'pop':''),add:pickAny,ai:()=>vSetAI(),setai:()=>vSetAI(),aikey:()=>vAI(),setbackup:()=>vBackup(),setadv:()=>vAdv(),setback:()=>vSet('pop'),setaiback:()=>vSetAI('pop'),clr:()=>{$('#q').value='';setBar();seq++;clearLive();R.res=null;R.chat=[];R.offer=null;R.transcript='';stage()},
 main:()=>{primeAudio();if(R.mode==='l')return listen();const v=$('#q').value.trim();buzz(8);v?ask(v):listen()},
 lc:v=>{R.lc=v;openLib('keep')},lf:v=>{R.lf=v;openLib('keep')},lview:v=>{S.libView=v;saveS();openLib('keep')},
 lclear:()=>{R.lf='all';R.lc='';R.lq='';S.libSort='newest';if(S.libView==='timeline')S.libView='list';saveS();openLib('keep')},
@@ -666,12 +667,12 @@ const x=await navigator.clipboard.readText();if(x)ingest({text:x});else toast(t(
 relok:async v=>{const it=byId(R.cur),other=byId(v);if(!it||!other)return;it.related=[...new Set([...(it.related||[]),v])];other.related=[...new Set([...(other.related||[]),it.id])];
 it.relatedRejected=(it.relatedRejected||[]).filter(x=>x!==v);await persist(it);await persist(other);buzz(10);openItem(it.id)},
 relno:async v=>{const it=byId(R.cur);if(!it)return;it.relatedRejected=[...new Set([...(it.relatedRejected||[]),v])];await persist(it);openItem(it.id)},
-localonly:(v,a)=>{S.localOnly=S.localOnly?0:1;saveS();a.classList.toggle('on',!!S.localOnly);buzz(8);stage();if(R.sv==='set')setTimeout(()=>vSet('keep'),60)},
+localonly:(v,a)=>{S.localOnly=S.localOnly?0:1;saveS();a.classList.toggle('on',!!S.localOnly);buzz(8);stage()},
 rememberkey:(v,a)=>{S.rememberKey=S.rememberKey?0:1;saveS();a.classList.toggle('on',!!S.rememberKey);buzz(8)},
-removekey:()=>{S.key='';saveS();try{sessionStorage.removeItem('recall.k')}catch(e){}toast(t('key_removed'));stage();vAI()},
-notify:async()=>{try{await Notification.requestPermission()}catch(e){}vSet('pop')},
+removekey:()=>{S.key='';saveS();try{sessionStorage.removeItem('recall.k')}catch(e){}toast(t('key_removed'));stage();vAI('keep')},
+notify:async()=>{try{await Notification.requestPermission()}catch(e){}vAdv('keep')},
 updapply:()=>{if(R.waiting){R.waiting.postMessage({type:'SKIP_WAITING'});$('#upd').className=''}},
-updlater:()=>{$('#upd').className=''},open:(v,a)=>{const w=a.closest('.swp');if(w&&w.classList.contains('op')){closeSw();return}openItem(v,R.sv==='lib'?'push':'')},pick:()=>{$('#fi').value='';$('#fi').click()},addt:()=>ingest({text:$('#a_t').value}),
+updlater:()=>{$('#upd').className=''},open:(v,a)=>{if(Date.now()-(R.swipedAt||0)<400&&a.closest('.swp'))return;openItem(v,R.sv==='lib'?'push':'')},pick:()=>{$('#fi').value='';$('#fi').click()},addt:()=>ingest({text:$('#a_t').value}),
 swdel:v=>softDel(v),go:v=>{const it=byId(v),u=it&&linkOf(it);if(u){buzz(8);window.open(u,'_blank','noopener')}},vc:()=>vVoice(),pvc:v=>{S.voice=v;saveS();buzz(8);vVoice('keep');say(t('v_s'))},undo:async()=>{if(!R.undo)return;clearTimeout(R.undo.t);items.push(R.undo.it);R.undo=null;buzz(10);$('#toast').className='';stage();if(R.sv==='lib')openLib()},
 fav:async()=>{const it=byId(R.cur);it.fav=it.fav?0:1;buzz(10);await persist(it);openItem(it.id)},
 share:async()=>{const it=byId(R.cur);try{await navigator.share({title:it.title,text:it.desc||it.text||'',url:it.url||undefined})}catch(e){if(e.name!=='AbortError'){try{await navigator.clipboard.writeText(it.url||it.text||it.title);toast(t('copied'))}catch(x){}}}},
@@ -684,12 +685,12 @@ delete it._reminded;try{await persist(it);toast(t('saved2'));buzz(10)}catch(e){t
 redo:()=>{const it=byId(R.cur);sheet('');analyze(it,1)},
 del:()=>{const id=R.cur;actSheet(t('delq'),[{l:t('del'),red:1,fn:async()=>{await softDel(id);R.fl?openLib('pop'):sheet('')}}])},
 spk:(v,a)=>{S.speak=S.speak?0:1;saveS();a.classList.toggle('on',!!S.speak);buzz(8)},
-pl:()=>vPick('l'),pt:()=>vPick('t'),setexp:v=>{R.setOpen=R.setOpen===v?'':v;buzz(6);vSet('keep')},settheme:v=>{S.theme=v;saveS();buzz(8);swap(()=>{applyUI();if(R.sv==='set')vSet('keep')})},editname:()=>{const n=$('#s_name');if(n){n.focus();n.select()}},pv:v=>{const[k,x]=v.split(':');if(k==='l')S.lang=x;else S.theme=x;saveS();swap(()=>{applyUI();vPick(k,'')})},
+pl:()=>vPick('l'),pt:()=>vPick('t'),setexp:v=>{},settheme:v=>{S.theme=v;saveS();buzz(8);swap(()=>{applyUI();if(R.sv==='set')vSet('keep')})},editname:()=>{const n=$('#s_name');if(n){n.focus();n.select()}},pv:v=>{const[k,x]=v.split(':');if(k==='l')S.lang=x;else S.theme=x;saveS();swap(()=>{applyUI();vPick(k,'')})},
 pastek:async()=>{try{$('#s_key').value=(await navigator.clipboard.readText()).trim()}catch(e){toast(t('err'))}},
 test:async()=>{const o=$('#tr');try{await saveKey()}catch(e){o.textContent=e.message;return}
 if(!S.key&&!S.proxy){o.textContent='';stage();return}o.textContent=t('testing');
 try{try{const available=await AIProvider.listModels();
-if(S.model&&available.length&&!available.includes(S.model)){o.textContent=t('model_err');vAI();const tr=$('#tr');if(tr)tr.textContent=t('model_err');return}
+if(S.model&&available.length&&!available.includes(S.model)){o.textContent=t('model_err');vAI('keep');const tr=$('#tr');if(tr)tr.textContent=t('model_err');return}
 const ml=$('#ml');if(ml)ml.innerHTML=available.map(m=>`<option value="${esc(m)}">`).join('')}catch(e){if(e.status===401||e.status===403)throw e}
 await AIProvider.generate([{t:'text',v:'Return exactly this JSON and nothing else: {"ok":true}'}]);
 o.textContent=t('test_ok')+' · '+(S.lm||'')+' · '+t('models_ok');buzz([10,40,10]);stage();queue()}catch(e){o.textContent=t('err')+': '+fe(e)}},
@@ -706,19 +707,32 @@ const ctxMenu=id=>{const it=byId(id);if(!it)return;buzz(12);actSheet(it.title,[{
 document.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-a=open]');if(c){e.preventDefault();ctxMenu(c.dataset.v)}});
 let lpT=null;
 document.addEventListener('touchstart',e=>{const c=e.target.closest&&e.target.closest('[data-a=open]');if(!c||e.target.closest('button'))return;const id=c.dataset.v,x=e.touches[0].clientX,y=e.touches[0].clientY;lpT=setTimeout(()=>ctxMenu(id),560);const mv=ev=>{if(Math.hypot(ev.touches[0].clientX-x,ev.touches[0].clientY-y)>12){clearTimeout(lpT);document.removeEventListener('touchmove',mv)}};document.addEventListener('touchmove',mv,{passive:true});document.addEventListener('touchend',()=>{clearTimeout(lpT);document.removeEventListener('touchmove',mv)},{once:true})},{passive:true});
-// swipe to delete (iOS style) + drag to dismiss sheets
-let sx=null;const SGN=()=>document.documentElement.dir==='rtl'?1:-1;
-function closeSw(ex){document.querySelectorAll('.swp.op').forEach(w=>{if(w!==ex){w.classList.remove('op');w.querySelector('.card').style.transform=''}})}
-document.addEventListener('touchstart',e=>{const w=e.target.closest('.swp');if(!w){closeSw();sx=null}else if(e.target.closest('.dl'))sx=null;else{closeSw(w);sx={w,c:w.querySelector('.card'),x:e.touches[0].clientX,y:e.touches[0].clientY,o:w.classList.contains('op')?100:0,on:0,d:0}}
+// swipe to delete: physical left -> right (RTL too), past threshold deletes
+let sx=null;
+function closeSw(ex){document.querySelectorAll('.swp.swiping,.swp.armed').forEach(w=>{if(w!==ex){w.classList.remove('swiping','armed');const c=w.querySelector('.card');if(c)c.style.transform=''}})}
+const SWIPE_DEL=120;
+document.addEventListener('touchstart',e=>{const w=e.target.closest('.swp');
+if(!w){closeSw();sx=null}else if(e.target.closest('.dl'))sx=null;
+else{closeSw(w);sx={w,c:w.querySelector('.card'),x:e.touches[0].clientX,y:e.touches[0].clientY,on:0,d:0,armed:0}}
 const sh=e.target.closest&&e.target.closest('.sh');dg=(!sh||sh.scrollTop>0||e.target.closest('input,textarea,select,.chips,video,audio,.swp'))?null:{sh,y:e.touches[0].clientY,x:e.touches[0].clientX,t:Date.now(),dy:0,on:0}},{passive:true});
 let dg=null;
 document.addEventListener('touchmove',e=>{const q=e.touches[0];
-if(sx){const dx=q.clientX-sx.x,dy=q.clientY-sx.y;if(!sx.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx))sx=null;else if(Math.abs(dx)>10){sx.on=1;sx.c.style.transition='none';dg=null}}
-if(sx&&sx.on){sx.d=Math.max(-10,sx.o+dx*SGN());sx.c.style.transform=`translateX(${SGN()*sx.d}px)`;if(e.cancelable)e.preventDefault();return}}
+if(sx){const dx=q.clientX-sx.x,dy=q.clientY-sx.y;
+if(!sx.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx))sx=null;else if(dx>10){sx.on=1;sx.w.classList.add('swiping');sx.c.style.transition='none';dg=null}}
+if(sx&&sx.on){sx.d=dx<=150?Math.max(0,dx):150+(dx-150)*.35;
+sx.c.style.transform=`translateX(${sx.d}px)`;
+const armed=sx.d>=SWIPE_DEL;sx.w.classList.toggle('armed',armed);
+if(armed&&!sx.armed)buzz(10);sx.armed=armed?1:0;
+if(e.cancelable)e.preventDefault();return}}
 if(dg){const dy=q.clientY-dg.y,dx=q.clientX-dg.x;if(!dg.on){if(dy>8&&dy>Math.abs(dx)&&dg.sh.scrollTop<=0)dg.on=1;else if(dy<-4||Math.abs(dx)>12){dg=null;return}}
 if(dg.on){dg.dy=Math.max(0,dy);dg.sh.style.transition='none';dg.sh.style.transform=`translateY(${dg.dy}px)`;if(e.cancelable)e.preventDefault()}}},{passive:false});
-document.addEventListener('touchend',()=>{if(sx&&sx.on){const{w,c,d}=sx;c.style.transition='';if(d>200)softDel(w.dataset.id);else if(d>46){w.classList.add('op');c.style.transform=`translateX(${SGN()*100}px)`;buzz(8)}else{w.classList.remove('op');c.style.transform=''}}sx=null;
-if(dg&&dg.on){const{sh,dy,t:t0}=dg;sh.style.transition='';if(dy>110||dy/(Date.now()-t0)>.6){sheet('')}else sh.style.transform=''}dg=null},{passive:true});
+const endSwipe=()=>{if(sx&&sx.on){const{w,c,d}=sx;R.swipedAt=Date.now();c.style.transition='';
+if(d>=SWIPE_DEL){w.classList.add('armed');c.style.transform='translateX(105%)';buzz(14);
+setTimeout(()=>softDel(w.dataset.id),170)}
+else{w.classList.remove('swiping','armed');c.style.transform=''}}sx=null;
+if(dg&&dg.on){const{sh,dy,t:t0}=dg;sh.style.transition='';if(dy>110||dy/(Date.now()-t0)>.6){sheet('')}else sh.style.transform=''}dg=null};
+document.addEventListener('touchend',endSwipe,{passive:true});
+document.addEventListener('touchcancel',endSwipe,{passive:true});
 // inputs
 $('#q').oninput=()=>{setBar();clearTimeout(R.dt);clearTimeout(R.qt);const v=$('#q').value.trim();
 if(!v){seq++;clearLive();R.offer=null;R.transcript='';
@@ -748,8 +762,8 @@ try{if(navigator.connection&&navigator.connection.saveData)document.documentElem
 addEventListener('popstate',()=>{if(R.pb){R.pb=0;return}if(R.so){R.so=0;$('#app').classList.remove('under');closeDom()}});
 function applyUI(){const d=document.documentElement;d.lang=S.lang;d.dir=S.lang==='ar'?'rtl':'ltr';const th=effT();d.dataset.theme=th;
 const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th==='dark'?'#0d0718':'#faf7f2';
-$('#q').placeholder=t('ph');$('#tl').innerHTML=ic('grid',20)+'<span>'+t('lib')+'</span>';$('#tl').setAttribute('aria-label',t('lib'));
-$('#ts').innerHTML=ic('sl',20)+'<span>'+t('set')+'</span>';$('#ts').setAttribute('aria-label',t('set'));
+$('#q').placeholder=t('ph');$('#tl').innerHTML=ic('grid',27);$('#tl').setAttribute('aria-label',t('lib'));
+$('#ts').innerHTML=ic('sl',27);$('#ts').setAttribute('aria-label',t('set'));
 $('#ab').innerHTML=ic('plus');$('#ab').setAttribute('aria-label',t('add'));$('#mb').setAttribute('aria-label',t('q'));
 $('#wave').setAttribute('aria-label',t('listen'));setBar();stage()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(S.theme==='auto')applyUI()});

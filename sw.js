@@ -11,7 +11,7 @@
  */
 importScripts('recall-core.js');
 
-const VERSION = 'recall-v23';
+const VERSION = 'recall-v24';
 const FONT_CACHE = 'recall-fonts-v1';
 const SHELL = [
   './',
