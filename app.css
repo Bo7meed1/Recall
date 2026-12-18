@@ -247,9 +247,9 @@ details.sec[open]>summary::after{transform:rotate(90deg)}
 #aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--bg)}
 #aurora i{position:absolute;border-radius:50%;will-change:transform,opacity;opacity:var(--amb-o);transition:opacity 2.4s ease}
 #aurora .a1{width:105vmax;height:105vmax;inset-inline-start:-38vmax;top:-52vmax;background:radial-gradient(circle,rgba(47,110,230,.34) 0%,rgba(47,110,230,.14) 42%,transparent 68%);animation:aur1 46s ease-in-out infinite alternate}
-#aurora .a2{width:90vmax;height:90vmax;inset-inline-end:-40vmax;top:10vmax;background:radial-gradient(circle,rgba(88,86,214,.26) 0%,rgba(88,86,214,.10) 45%,transparent 68%);animation:aur2 52s ease-in-out infinite alternate}
+#aurora .a2{width:90vmax;height:90vmax;inset-inline-end:-40vmax;top:10vmax;background:radial-gradient(circle,rgba(2,62,125,.26) 0%,rgba(2,62,125,.10) 45%,transparent 68%);animation:aur2 52s ease-in-out infinite alternate}
 :root[data-theme=light] #aurora .a1{background:radial-gradient(circle,rgba(120,175,255,.30) 0%,rgba(120,175,255,.11) 45%,transparent 68%)}
-:root[data-theme=light] #aurora .a2{background:radial-gradient(circle,rgba(175,190,235,.28) 0%,rgba(175,190,235,.10) 45%,transparent 68%)}
+:root[data-theme=light] #aurora .a2{background:radial-gradient(circle,rgba(150,195,245,.28) 0%,rgba(150,195,245,.10) 45%,transparent 68%)}
 :root[data-theme=light] @keyframes aur1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(9vmax,7vmax,0) scale(1.12)}}
 @keyframes aur2{from{transform:translate3d(0,0,0) scale(1.08)}to{transform:translate3d(-8vmax,10vmax,0) scale(.96)}}
 @keyframes aur3{from{transform:translate3d(0,0,0) scale(.95)}to{transform:translate3d(7vmax,-6vmax,0) scale(1.1)}}
@@ -307,9 +307,9 @@ html.amb-lite @media(prefers-reduced-data:reduce){#aurora i{animation:none}}
 @keyframes favpop{40%{transform:scale(1.45) rotate(10deg)}100%{transform:scale(1)}}
 /* orb touch warmth + time-of-day aurora (home/results only, paused elsewhere) */
 body.warm #aurora .a2{opacity:calc(var(--amb-o)*1.25)}
-body[data-tod=evening] #aurora .a2{background:radial-gradient(circle,rgba(120,90,220,.28) 0%,rgba(90,80,200,.10) 45%,transparent 68%)}
+body[data-tod=evening] #aurora .a2{background:radial-gradient(circle,rgba(2,62,125,.28) 0%,rgba(0,40,85,.10) 45%,transparent 68%)}
 body[data-tod=morning] #aurora .a1{background:radial-gradient(circle,rgba(70,140,240,.32) 0%,rgba(70,140,240,.12) 42%,transparent 68%)}
-:root[data-theme=light] body[data-tod=evening] #aurora .a2{background:radial-gradient(circle,rgba(170,150,240,.26) 0%,rgba(170,150,240,.09) 45%,transparent 68%)}
+:root[data-theme=light] body[data-tod=evening] #aurora .a2{background:radial-gradient(circle,rgba(150,195,245,.26) 0%,rgba(150,195,245,.09) 45%,transparent 68%)}
 /* library first-paint stagger, fast and once */
 #lib-body.enter .card,#lib-body.enter .gcard{animation:rise .38s var(--sp) both}
 #lib-body.enter>*:nth-child(2) .card,#lib-body.enter .gcard:nth-child(2){animation-delay:.03s}
@@ -402,33 +402,34 @@ html.amb-paused .rib,html.amb-paused .core,#stage.r .rib{animation-play-state:pa
 .wave{transition:transform var(--t-med) var(--sp),height .38s var(--sp),margin .38s var(--sp)}
 @media(prefers-reduced-motion:reduce){#welcome,#welcome.hide,.wave{transition:none!important}}
 
-/* ---- v18: violet Memory Tide, quiet v17 buttons (solid matte, no glass/blur) ---- */
+/* ---- v30: Deep Sea Blue identity (Ahmed's palette #0466C8 + navy shades),
+   quiet buttons, solid matte, no glass/blur. Replaces the old identity everywhere. ---- */
 :root{
-  --bg:#0d0718;--bg2:#140b28;--surface:#1e1238;--surface2:#281a4a;
-  --in:#241640;--hi:#33205c;--bd:rgba(196,167,255,.34);--bd2:rgba(196,167,255,.18);
-  --tx:#f5f0ff;--mu:#c9b8ec;--ac:#c4a7ff;--ac2:#7c3aed;--on:#ffffff;
-  --sh:#170d2e;--focus:#d8bfff;
-  --shadow:0 8px 28px rgba(5,0,18,.55);--shadow-sm:0 3px 12px rgba(5,0,18,.45)}
+  --bg:#001233;--bg2:#001845;--surface:#002855;--surface2:#023e7d;
+  --in:#001845;--hi:#023e7d;--bd:rgba(120,185,255,.34);--bd2:rgba(120,185,255,.18);
+  --tx:#f0f6ff;--mu:#a9c6f2;--ac:#7db9f5;--ac2:#0466c8;--on:#ffffff;
+  --sh:#001845;--focus:#9fd0ff;
+  --shadow:0 8px 28px rgba(0,10,35,.55);--shadow-sm:0 3px 12px rgba(0,10,35,.45)}
 :root[data-theme=light]{
-  --bg:#faf7f2;--bg2:#f3eee6;--surface:#ffffff;--surface2:#f4effc;
-  --in:#efe8fb;--hi:#e2d5f7;--bd:rgba(109,40,217,.30);--bd2:rgba(109,40,217,.16);
-  --tx:#241536;--mu:#5f5470;--ac:#6d28d9;--ac2:#6d28d9;--on:#ffffff;
-  --sh:#fdfbff;--focus:#6d28d9;
-  --shadow:0 8px 26px rgba(76,29,149,.16);--shadow-sm:0 3px 12px rgba(76,29,149,.12)}
+  --bg:#f4f8fd;--bg2:#e8f1fb;--surface:#ffffff;--surface2:#eef4fc;
+  --in:#e6eff9;--hi:#d6e6f7;--bd:rgba(4,102,200,.30);--bd2:rgba(4,102,200,.16);
+  --tx:#0a2547;--mu:#45607f;--ac:#0466c8;--ac2:#0466c8;--on:#ffffff;
+  --sh:#fbfdff;--focus:#0466c8;
+  --shadow:0 8px 26px rgba(0,40,85,.16);--shadow-sm:0 3px 12px rgba(0,40,85,.12)}
 /* Memory Tide: three huge diffused currents, transform/opacity only */
 #aurora{background:radial-gradient(120% 90% at 50% 0%,var(--bg2) 0%,var(--bg) 62%)}
 #aurora .a1{width:135vmax;height:72vmax;inset-inline-start:-42vmax;top:-30vmax;
-  background:radial-gradient(ellipse,rgba(139,92,246,.40) 0%,rgba(124,58,237,.17) 44%,transparent 70%);
+  background:radial-gradient(ellipse,rgba(4,102,200,.42) 0%,rgba(3,83,164,.18) 44%,transparent 70%);
   animation:tide1 48s ease-in-out infinite alternate}
 #aurora .a2{width:120vmax;height:66vmax;inset-inline-end:-46vmax;top:16vmax;
-  background:radial-gradient(ellipse,rgba(99,102,241,.34) 0%,rgba(79,70,229,.14) 46%,transparent 70%);
+  background:radial-gradient(ellipse,rgba(2,62,125,.40) 0%,rgba(0,40,85,.16) 46%,transparent 70%);
   animation:tide2 56s ease-in-out infinite alternate}
 #aurora .a3{width:95vmax;height:54vmax;inset-inline-start:-20vmax;bottom:-34vmax;top:auto;
-  background:radial-gradient(ellipse,rgba(217,70,239,.20) 0%,rgba(168,85,247,.09) 46%,transparent 70%);
+  background:radial-gradient(ellipse,rgba(61,139,253,.22) 0%,rgba(4,102,200,.10) 46%,transparent 70%);
   animation:tide3 64s ease-in-out infinite alternate}
-:root[data-theme=light] #aurora .a1{background:radial-gradient(ellipse,rgba(167,139,250,.34) 0%,rgba(167,139,250,.13) 46%,transparent 70%)}
-:root[data-theme=light] #aurora .a2{background:radial-gradient(ellipse,rgba(129,140,248,.30) 0%,rgba(129,140,248,.11) 46%,transparent 70%)}
-:root[data-theme=light] #aurora .a3{background:radial-gradient(ellipse,rgba(240,171,252,.26) 0%,rgba(240,171,252,.10) 46%,transparent 70%)}
+:root[data-theme=light] #aurora .a1{background:radial-gradient(ellipse,rgba(110,175,245,.34) 0%,rgba(110,175,245,.13) 46%,transparent 70%)}
+:root[data-theme=light] #aurora .a2{background:radial-gradient(ellipse,rgba(150,195,245,.30) 0%,rgba(150,195,245,.11) 46%,transparent 70%)}
+:root[data-theme=light] #aurora .a3{background:radial-gradient(ellipse,rgba(190,220,250,.28) 0%,rgba(190,220,250,.11) 46%,transparent 70%)}
 @keyframes tide1{from{transform:translate3d(0,0,0) rotate(-9deg) scale(1)}to{transform:translate3d(10vmax,8vmax,0) rotate(-3deg) scale(1.13)}}
 @keyframes tide2{from{transform:translate3d(0,0,0) rotate(8deg) scale(1.09)}to{transform:translate3d(-9vmax,11vmax,0) rotate(2deg) scale(.97)}}
 @keyframes tide3{from{transform:translate3d(0,0,0) rotate(-6deg) scale(.96)}to{transform:translate3d(8vmax,-7vmax,0) rotate(1deg) scale(1.11)}}
@@ -447,35 +448,35 @@ body[data-amb=t] #aurora .a2{animation-duration:19s}
 body[data-amb=t] #aurora .a3{animation-duration:23s}
 body[data-amb=s] #aurora i{animation:aurPulse 2.8s ease-in-out infinite}
 body.warm #aurora .a3{opacity:calc(var(--amb-o)*1.3)}
-body[data-tod=morning] #aurora .a1{background:radial-gradient(ellipse,rgba(167,139,250,.40) 0%,rgba(139,92,246,.16) 44%,transparent 70%)}
-body[data-tod=evening] #aurora .a3{background:radial-gradient(ellipse,rgba(236,72,153,.22) 0%,rgba(192,38,211,.10) 46%,transparent 70%)}
+body[data-tod=morning] #aurora .a1{background:radial-gradient(ellipse,rgba(90,165,250,.42) 0%,rgba(4,102,200,.17) 44%,transparent 70%)}
+body[data-tod=evening] #aurora .a3{background:radial-gradient(ellipse,rgba(2,62,125,.26) 0%,rgba(0,24,69,.12) 46%,transparent 70%)}
 @media(prefers-reduced-data:reduce){#aurora i{animation:none!important}}
 html.amb-lite #aurora i{animation:none}
 /* waveform glow follows the tide */
-.wave{background:radial-gradient(ellipse 92% 58% at 50% 50%,rgba(139,92,246,.26),rgba(124,58,237,.07) 55%,transparent 75%)}
-:root[data-theme=light] .wave{background:radial-gradient(ellipse 92% 58% at 50% 50%,rgba(167,139,250,.22),rgba(167,139,250,.06) 55%,transparent 75%)}
-/* buttons: v17 quiet style kept exactly — only violet color harmonization */
-.bar{background:linear-gradient(180deg,#2a1650,#3b1d6e);border-color:rgba(196,167,255,.35)}
-.bar #q{color:#f5f0ff}.bar #q::placeholder{color:#c9b8ec}
-.bar .ib{background:rgba(255,255,255,.10);border-color:transparent;color:#f5f0ff}
-.bar .ib.pri{background:#7c3aed;color:#fff}
+.wave{background:radial-gradient(ellipse 92% 58% at 50% 50%,rgba(4,102,200,.30),rgba(3,83,164,.08) 55%,transparent 75%)}
+:root[data-theme=light] .wave{background:radial-gradient(ellipse 92% 58% at 50% 50%,rgba(4,102,200,.20),rgba(4,102,200,.06) 55%,transparent 75%)}
+/* buttons: quiet style kept exactly — only Deep Sea Blue harmonization */
+.bar{background:linear-gradient(180deg,#001845,#023e7d);border-color:rgba(120,185,255,.35)}
+.bar #q{color:#eef5ff}.bar #q::placeholder{color:#a9c6f2}
+.bar .ib{background:rgba(255,255,255,.10);border-color:transparent;color:#eef5ff}
+.bar .ib.pri{background:#0466c8;color:#fff}
 :root[data-theme=light] .bar{background:var(--surface);border-color:var(--bd)}
 :root[data-theme=light] .bar #q{color:var(--tx)}:root[data-theme=light] .bar #q::placeholder{color:var(--mu)}
 :root[data-theme=light] .bar .ib{background:var(--in);color:var(--tx)}
-:root[data-theme=light] .bar .ib.pri{background:#6d28d9;color:#fff}
-#toast{background:#2e1d52;color:#f5f0ff}
-#toast button{color:#d8bfff}
-:root[data-theme=light] #toast{background:#2e1d52}
+:root[data-theme=light] .bar .ib.pri{background:#0466c8;color:#fff}
+#toast{background:#002855;color:#eef5ff}
+#toast button{color:#9fd0ff}
+:root[data-theme=light] #toast{background:#002855}
 @media(prefers-reduced-motion:reduce){#aurora i{animation:none!important}}
 
 /* ---- v21: settings, clean iOS sheet — avatar, section labels, pill rows ---- */
 .set-head{display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 0 6px}
 .set-av{width:84px;height:84px;border-radius:50%;border:0;cursor:pointer;flex:none;position:relative;
-  background:repeating-radial-gradient(circle at 50% 50%,#2a1650 0 5px,#4c1d95 5px 7px,#1e1238 7px 12px,#7c3aed 12px 14px,#170d2e 14px 20px,#a78bfa 20px 22px,#241640 22px 30px,#c4a7ff 30px 32px,#2e1d52 32px 42px);
-  box-shadow:0 10px 30px rgba(76,29,149,.45),inset 0 0 0 .5px rgba(196,167,255,.35);transition:transform var(--t-med) var(--sp)}
+  background:repeating-radial-gradient(circle at 50% 50%,#001845 0 5px,#023e7d 5px 7px,#001233 7px 12px,#0466c8 12px 14px,#001845 14px 20px,#3d8bfd 20px 22px,#002855 22px 30px,#9fd0ff 30px 32px,#002855 32px 42px);
+  box-shadow:0 10px 30px rgba(0,40,85,.50),inset 0 0 0 .5px rgba(120,185,255,.35);transition:transform var(--t-med) var(--sp)}
 .set-av:active{transform:scale(.95)}
-.set-av i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.95) 0 3px,rgba(216,191,255,.55) 6px,transparent 15px)}
-:root[data-theme=light] .set-av{box-shadow:0 10px 28px rgba(109,40,217,.30),inset 0 0 0 .5px rgba(109,40,217,.25)}
+.set-av i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.95) 0 3px,rgba(159,208,255,.55) 6px,transparent 15px)}
+:root[data-theme=light] .set-av{box-shadow:0 10px 28px rgba(4,102,200,.30),inset 0 0 0 .5px rgba(4,102,200,.25)}
 .set-name{margin-top:12px;width:min(260px,80%);background:none;border:0;outline:0;text-align:center;color:var(--tx);
   font:700 21px/1.3 var(--font-d);padding:2px 8px;border-radius:10px}
 .set-name:focus{background:var(--in)}
@@ -498,7 +499,7 @@ button.srow:active{transform:scale(.985);background:var(--hi)}
 .srow.theme{cursor:default;flex-wrap:wrap}
 .seg3{display:flex;flex:none;background:var(--in);border-radius:11px;padding:3px;gap:2px}
 .seg3 button{border:0;background:none;color:var(--mu);font-size:14px;font-weight:600;padding:7px 13px;border-radius:8px;cursor:pointer;min-height:36px;transition:background var(--t-fast),color var(--t-fast)}
-.seg3 button.on{background:var(--ac2);color:#fff;box-shadow:0 2px 8px rgba(76,29,149,.35)}
+.seg3 button.on{background:var(--ac2);color:#fff;box-shadow:0 2px 8px rgba(0,40,85,.35)}
 .set-exp{display:flex;flex-direction:column;gap:6px;padding:2px 0 4px;animation:setexp .3s var(--sp)}
 @keyframes setexp{from{opacity:0;transform:translateY(-6px)}}
 .sli{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:9px 16px;text-align:start;
@@ -512,16 +513,16 @@ button.sli:active{transform:scale(.985);background:var(--hi)}
 .set-note{color:var(--mu);font-size:13.5px;line-height:1.55;padding:6px 8px 2px}
 @media(prefers-reduced-motion:reduce){.set-exp{animation:none}.set-av,.srow,.sli{transition:none}}
 
-/* ---- v22: neutral library (Apple Notes calm) + neutral settings surfaces.
-   Violet stays on home/wave/avatar; library & settings are black/gray. ---- */
+/* ---- v22/v30: neutral navy-gray library + settings surfaces.
+   Deep blue stays on home/wave/avatar; sheets stay calm, not heavy. ---- */
 body[data-screen=lib],body[data-screen=set]{
-  --surface:#1c1c1e;--surface2:#232326;--in:#1c1c1e;--hi:#2c2c2e;
-  --bd:rgba(255,255,255,.16);--bd2:rgba(255,255,255,.09);
-  --tx:#f5f5f7;--mu:#98989f;--sh:#0b0b0d;--focus:#c4a7ff}
+  --surface:#162233;--surface2:#1c2a3d;--in:#162233;--hi:#24344a;
+  --bd:rgba(190,215,245,.16);--bd2:rgba(190,215,245,.09);
+  --tx:#f2f6fb;--mu:#a3b5c9;--sh:#0a1420;--focus:#7db9f5}
 :root[data-theme=light] body[data-screen=lib],:root[data-theme=light] body[data-screen=set]{
-  --surface:#ffffff;--surface2:#f4f1ea;--in:#efeadf;--hi:#e7e1d2;
-  --bd:rgba(60,50,30,.18);--bd2:rgba(60,50,30,.10);
-  --tx:#1c1c1e;--mu:#6e6e73;--sh:#faf8f4;--focus:#6d28d9}
+  --surface:#ffffff;--surface2:#f0f4f9;--in:#e9eff6;--hi:#dde7f1;
+  --bd:rgba(30,55,85,.18);--bd2:rgba(30,55,85,.10);
+  --tx:#14263d;--mu:#556b82;--sh:#f8fbfe;--focus:#0466c8}
 body[data-screen=lib] .sh,body[data-screen=set] .sh{box-shadow:0 -12px 44px rgba(0,0,0,.5)}
 /* centered library title + count */
 .lib-head{text-align:center;padding:2px 0 16px}
@@ -554,7 +555,7 @@ body[data-screen=lib] .chip.on{background:var(--hi);color:var(--tx)}
 #lib-body .gcard{background:var(--surface);border-color:var(--bd2)}
 #lib-body .gcard .gicon{background:var(--in);color:var(--mu)}
 #lib-body .emp{background:var(--surface);border-color:var(--bd2)}
-/* settings: neutral pills, avatar rings keep violet */
+/* settings: neutral pills, avatar rings keep Deep Sea Blue */
 body[data-screen=set] .srow,body[data-screen=set] .sli{border-color:var(--bd2)}
 body[data-screen=set] .seg3{background:var(--in)}
 body[data-screen=set] .seg3 button.on{background:var(--hi);color:var(--tx);box-shadow:none}
@@ -577,15 +578,15 @@ body[data-screen=set] .seg3 button.on{background:var(--hi);color:var(--tx);box-s
 .nb .navbtn:active{transform:scale(.92)}
 /* neutral surfaces for EVERY sheet screen (library, settings + all subpages, detail) */
 body[data-screen=lib],body[data-screen^=set],body[data-screen=pk],body[data-screen=vc],body[data-screen=item]{
-  --surface:#1c1c1e;--surface2:#232326;--in:#1c1c1e;--hi:#2c2c2e;
-  --bd:rgba(255,255,255,.16);--bd2:rgba(255,255,255,.09);
-  --tx:#f5f5f7;--mu:#98989f;--sh:#0b0b0d;--focus:#c4a7ff;--ac2:#3a3a3c}
+  --surface:#162233;--surface2:#1c2a3d;--in:#162233;--hi:#24344a;
+  --bd:rgba(190,215,245,.16);--bd2:rgba(190,215,245,.09);
+  --tx:#f2f6fb;--mu:#a3b5c9;--sh:#0a1420;--focus:#7db9f5;--ac2:#33475e}
 :root[data-theme=light] body[data-screen=lib],:root[data-theme=light] body[data-screen^=set],
 :root[data-theme=light] body[data-screen=pk],:root[data-theme=light] body[data-screen=vc],
 :root[data-theme=light] body[data-screen=item]{
-  --surface:#ffffff;--surface2:#f4f1ea;--in:#efeadf;--hi:#e7e1d2;
-  --bd:rgba(60,50,30,.18);--bd2:rgba(60,50,30,.10);
-  --tx:#1c1c1e;--mu:#6e6e73;--sh:#faf8f4;--focus:#6d28d9;--ac2:#1c1c1e}
+  --surface:#ffffff;--surface2:#f0f4f9;--in:#e9eff6;--hi:#dde7f1;
+  --bd:rgba(30,55,85,.18);--bd2:rgba(30,55,85,.10);
+  --tx:#14263d;--mu:#556b82;--sh:#f8fbfe;--focus:#0466c8;--ac2:#14263d}
 body[data-screen^=set]{--amb-o:.18}
 body[data-screen=lib] .sh,body[data-screen^=set] .sh,body[data-screen=pk] .sh,
 body[data-screen=vc] .sh,body[data-screen=item] .sh{box-shadow:0 -12px 44px rgba(0,0,0,.5)}
@@ -671,3 +672,39 @@ body[data-screen=lib] .filt-panel,.filt-panel{width:100%;min-width:0;box-sizing:
 .srow .slb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sval{max-width:45%;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:380px){.lib-seg button{min-width:0;padding-inline:6px;font-size:14.5px}.srow .seg3 button{padding-inline:8px;font-size:13.5px}}
+
+/* ---- v30: Deep Sea Blue final harmonization ---- */
+.lib-seg button.on{color:var(--ac)}
+body[data-screen=lib] .lib-ic.active .dot{background:#0466c8}
+.srow.pick .chk{color:var(--ac)}
+:root[data-theme=light] .lib-seg button.on{color:#0466c8}
+
+/* ---- v31: faint memory rings behind the wave only (Ahmed: wave + rings,
+   nothing else from the mockup). Thin concentric arcs, very subtle,
+   slow transform-only rotation, home only. ---- */
+#rings{--rs:min(150vw,680px);position:absolute;width:var(--rs);height:var(--rs);
+  left:calc(50% - var(--rs)/2);top:calc(21vh + 36px - var(--rs)/2);border-radius:50%;
+  pointer-events:none;z-index:0;
+  background:repeating-radial-gradient(circle at 50% 50%,transparent 0 44px,rgba(90,165,250,.13) 44px 45px,transparent 45px 88px,rgba(90,165,250,.09) 88px 89px,transparent 89px 132px);
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 0 8%,#000 26%,#000 62%,transparent 78%);
+  mask-image:radial-gradient(circle at 50% 50%,transparent 0 8%,#000 26%,#000 62%,transparent 78%);
+  animation:ringsSpin 120s linear infinite;will-change:transform}
+#rings::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 20deg,transparent 0 38deg,rgba(125,185,245,.20) 38deg 52deg,transparent 52deg 140deg,rgba(125,185,245,.14) 140deg 158deg,transparent 158deg 250deg,rgba(125,185,245,.18) 250deg 266deg,transparent 266deg 360deg);
+  -webkit-mask-image:repeating-radial-gradient(circle at 50% 50%,transparent 0 43px,#000 43px 46px,transparent 46px 87px,#000 87px 90px,transparent 90px 131px,#000 131px 134px,transparent 134px 220px);
+  mask-image:repeating-radial-gradient(circle at 50% 50%,transparent 0 43px,#000 43px 46px,transparent 46px 87px,#000 87px 90px,transparent 90px 131px,#000 131px 134px,transparent 134px 220px);
+  animation:ringsSpinR 180s linear infinite;will-change:transform}
+@keyframes ringsSpin{to{transform:rotate(360deg)}}
+@keyframes ringsSpinR{to{transform:rotate(-360deg)}}
+.wave{position:relative;z-index:1}
+body:not([data-screen=home]) #rings{display:none}
+#stage.r #rings{display:none}
+html.amb-paused #rings,html.amb-paused #rings::before,
+html.amb-lite #rings,html.amb-lite #rings::before,
+html.amb-scroll #rings,html.amb-scroll #rings::before{animation-play-state:paused}
+:root[data-theme=light] #rings{
+  background:repeating-radial-gradient(circle at 50% 50%,transparent 0 44px,rgba(4,102,200,.14) 44px 45px,transparent 45px 88px,rgba(4,102,200,.10) 88px 89px,transparent 89px 132px)}
+:root[data-theme=light] #rings::before{
+  background:conic-gradient(from 20deg,transparent 0 38deg,rgba(4,102,200,.20) 38deg 52deg,transparent 52deg 140deg,rgba(4,102,200,.14) 140deg 158deg,transparent 158deg 250deg,rgba(4,102,200,.18) 250deg 266deg,transparent 266deg 360deg)}
+@media(prefers-reduced-motion:reduce){#rings,#rings::before{animation:none!important}}
+@media(prefers-reduced-data:reduce){#rings,#rings::before{animation:none!important}}

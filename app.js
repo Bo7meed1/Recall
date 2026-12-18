@@ -301,8 +301,8 @@ function waveDraw(now){
   const g=wc.getContext&&wc.getContext('2d');
   if(g){g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,cw,ch);
     const light=document.documentElement.dataset.theme==='light',mid=ch/2;
-    const strands=light?[[109,40,217,.32,5.5],[139,92,246,.8,3],[76,29,149,.95,2],[59,130,246,.55,1.6]]
-                       :[[124,58,237,.34,6],[167,139,250,.78,3.2],[237,233,255,.98,2],[96,165,250,.55,1.7]];
+    const strands=light?[[4,102,200,.32,5.5],[61,139,253,.8,3],[0,40,85,.95,2],[3,83,164,.55,1.6]]
+                       :[[4,102,200,.38,6],[61,139,253,.85,3.2],[234,244,255,.98,2],[125,185,245,.60,1.7]];
     g.lineCap='round';
     strands.forEach((c,si)=>{g.beginPath();
       // Strong center envelope: strands converge to a thin thread at both
@@ -315,7 +315,7 @@ function waveDraw(now){
         gr.addColorStop(0,rgba(c[3]*.65));gr.addColorStop(.05,rgba(c[3]));gr.addColorStop(.95,rgba(c[3]));gr.addColorStop(1,rgba(c[3]*.65));
         g.strokeStyle=gr}else g.strokeStyle=`rgba(${c[0]},${c[1]},${c[2]},${c[3]})`;
       g.lineWidth=c[4];
-      g.shadowColor=light?'rgba(109,40,217,.35)':'rgba(167,139,250,.85)';g.shadowBlur=si===2?13:7;g.stroke()});
+      g.shadowColor=light?'rgba(4,102,200,.35)':'rgba(61,139,253,.85)';g.shadowBlur=si===2?13:7;g.stroke()});
     g.shadowBlur=0}
   wv.dataset.amp=W.amp.toFixed(3);wv.dataset.level=W.level.toFixed(3);wv.dataset.state=st;
   if(!document.hidden&&!R.res&&!reducedMotion())W.raf=requestAnimationFrame(waveDraw);
@@ -854,7 +854,7 @@ document.addEventListener('scroll',_onScroll,{passive:true,capture:true});
 try{if(navigator.connection&&navigator.connection.saveData)document.documentElement.classList.add('amb-lite')}catch(e){}
 addEventListener('popstate',()=>{if(R.pb){R.pb=0;return}if(R.so){R.so=0;$('#app').classList.remove('under');closeDom()}});
 function applyUI(){const d=document.documentElement;d.lang=S.lang;d.dir=S.lang==='ar'?'rtl':'ltr';const th=effT();d.dataset.theme=th;
-const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th==='dark'?'#0d0718':'#faf7f2';
+const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th==='dark'?'#001233':'#f4f8fd';
 $('#q').placeholder=t('ph');$('#tl').innerHTML=ic('grid',27);$('#tl').setAttribute('aria-label',t('lib'));
 $('#ts').innerHTML=ic('sl',27);$('#ts').setAttribute('aria-label',t('set'));
 $('#ab').innerHTML=ic('plus');$('#ab').setAttribute('aria-label',t('add'));$('#mb').setAttribute('aria-label',t('q'));
